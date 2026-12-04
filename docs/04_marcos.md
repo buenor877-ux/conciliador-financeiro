@@ -20,12 +20,12 @@ Cada marco é entregue em uma branch com pull request, passa no CI e no SonarClo
 ---
 
 ## Marco 1. Fundação
-- [ ] `.gitignore` para Python e .NET
-- [ ] `docker-compose.yml` com PostgreSQL
-- [ ] Projeto Python do motor com `pyproject.toml`, Ruff e pytest (um teste de exemplo)
-- [ ] Solução .NET com projeto da API e projeto de testes xUnit (um teste de exemplo)
-- [ ] GitHub Actions: um job para Python e outro para .NET
-- [ ] SonarCloud ligado ao repositório, com selo no README
+- [x] `.gitignore` para Python e .NET
+- [x] `docker-compose.yml` com PostgreSQL
+- [x] Projeto Python do motor com `pyproject.toml`, Ruff e pytest (um teste de exemplo)
+- [x] Solução .NET com projeto da API e projeto de testes xUnit (um teste de exemplo)
+- [x] GitHub Actions: um job para Python e outro para .NET
+- [ ] SonarCloud ligado ao repositório, com selo no README (falta: conta e token, feito pelo usuário)
 
 **Pronto quando:** `docker compose up` sobe o PostgreSQL e o CI fica verde nas duas linguagens.
 

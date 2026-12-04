@@ -1,0 +1,74 @@
+name: SonarCloud
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+env:
+  SONAR_ORGANIZACAO: buenor877-ux
+  SONAR_PROJETO: buenor877-ux_conciliador-financeiro
+
+jobs:
+  analise:
+    name: Análise de qualidade
+    runs-on: ubuntu-latest
+    env:
+      SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+    steps:
+      - name: Avisar se o SONAR_TOKEN não estiver configurado
+        if: env.SONAR_TOKEN == ''
+        run: echo "::warning::SONAR_TOKEN não configurado; análise pulada."
+
+      - uses: actions/checkout@v5
+        if: env.SONAR_TOKEN != ''
+        with:
+          fetch-depth: 0 # o Sonar precisa do histórico para saber o que é código novo
+      - uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78 # v7.6.0
+        if: env.SONAR_TOKEN != ''
+        with:
+          python-version: "3.14"
+      - uses: actions/setup-dotnet@v5
+        if: env.SONAR_TOKEN != ''
+        with:
+          dotnet-version: "10.0.x"
+      - uses: actions/setup-java@v5
+        if: env.SONAR_TOKEN != ''
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Instalar o SonarScanner para .NET
+        if: env.SONAR_TOKEN != ''
+        run: dotnet tool install --global dotnet-sonarscanner
+
+      - name: Iniciar análise
+        if: env.SONAR_TOKEN != ''
+        run: >
+          dotnet sonarscanner begin
+          /k:"${{ env.SONAR_PROJETO }}"
+          /o:"${{ env.SONAR_ORGANIZACAO }}"
+          /d:sonar.host.url="https://sonarcloud.io"
+          /d:sonar.token="${{ env.SONAR_TOKEN }}"
+          /d:sonar.scanner.scanAll=true
+          /d:sonar.python.version=3.14
+          /d:sonar.python.coverage.reportPaths=coverage-python.xml
+          /d:sonar.cs.opencover.reportsPaths="**/coverage.opencover.xml"
+          /d:sonar.exclusions="**/bin/**,**/obj/**,docs/**,**/.venv/**,**/uv.lock"
+          /d:sonar.coverage.exclusions="motor/tests/**,**/*.Tests/**,scripts/**"
+
+      - name: Compilar e testar o C# (com cobertura)
+        if: env.SONAR_TOKEN != ''
+        run: |
+          dotnet build Conciliador.slnx
+          dotnet test Conciliador.slnx --no-build --collect:"XPlat Code Coverage" -- DataCollectionRunSettings.DataCollectors.DataCollector.Configuration.Format=opencover
+
+      - name: Testar o Python (com cobertura)
+        if: env.SONAR_TOKEN != ''
+        run: |
+          uv sync --locked --no-build --project motor
+          uv run --no-sync --project motor pytest motor --cov=motor --cov-config=motor/pyproject.toml --cov-report=xml:coverage-python.xml
+
+      - name: Enviar análise
+        if: env.SONAR_TOKEN != ''
+        run: dotnet sonarscanner end /d:sonar.token="${{ env.SONAR_TOKEN }}"
