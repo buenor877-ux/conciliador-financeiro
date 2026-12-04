@@ -40,12 +40,13 @@ Cada marco é entregue em uma branch com pull request, passa no CI e no SonarClo
 **Pronto quando:** os dados de exemplo chegam a 80% de conciliação automática, com testes.
 
 ## Marco 3. API e banco de dados
-- [ ] Entidades: Empresa, ContaBancaria, Importacao, Movimento, Lancamento, Conciliacao
-- [ ] EF Core com migrations; Dapper para consultas de relatório
-- [ ] Controllers com validação (FluentValidation)
-- [ ] Logs com Serilog; documentação com Scalar
-- [ ] API chama o motor por HTTP
-- [ ] Testes xUnit com Testcontainers (PostgreSQL real no teste)
+- [x] Entidades: Empresa, ContaBancaria, Importacao, Movimento, Lancamento, Conciliacao (+ Alerta)
+- [x] EF Core com migrations; Dapper para consultas de relatório
+- [x] Controllers com validação (FluentValidation)
+- [x] Logs com Serilog; documentação com Scalar
+- [x] API chama o motor por HTTP
+- [x] Testes xUnit com Testcontainers (PostgreSQL real no teste)
+- [x] Extra: API e motor no Docker Compose (ADR 0019)
 
 **Pronto quando:** pelo Scalar dá para criar uma empresa, importar arquivos e ver o resultado salvo no banco.
 

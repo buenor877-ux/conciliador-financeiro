@@ -38,5 +38,15 @@ jobs:
         run: dotnet format Conciliador.slnx --verify-no-changes
       - name: Compilar
         run: dotnet build Conciliador.slnx -warnaserror
-      - name: Testes
+      - name: Testes (Testcontainers sobe um PostgreSQL de verdade)
         run: dotnet test Conciliador.slnx --no-build
+
+  imagens:
+    name: Imagens Docker
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Construir a imagem do motor
+        run: docker build --tag conciliador-motor motor
+      - name: Construir a imagem da API
+        run: docker build --tag conciliador-api api

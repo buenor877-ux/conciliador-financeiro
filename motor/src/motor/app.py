@@ -1,3 +1,4 @@
+
 """API do motor de conciliação."""
 
 from typing import Annotated, Any

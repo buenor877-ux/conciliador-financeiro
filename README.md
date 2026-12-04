@@ -20,16 +20,28 @@ Sistema que confere o **extrato do banco** contra os **lançamentos do financeir
 | Privacidade e IA | PrivaIA 2.0 · Gemini |
 | Qualidade | pytest · xUnit · Testcontainers · SonarCloud · GitHub Actions · Docker Compose |
 
-## Como rodar (desenvolvimento)
+## Como rodar
+
+Pré-requisito: Docker Desktop.
+
+```powershell
+copy .env.example .env
+docker compose up -d --build
+```
+
+| Endereço | O que é |
+|---|---|
+| http://localhost:5100/scalar | API (C#) com documentação interativa |
+| http://localhost:8000/docs | Motor (Python) |
+
+Arquivos de exemplo para importar estão em `dados_exemplo/`.
+
+## Como desenvolver
 
 Pré-requisitos: Python 3.12+, uv, .NET SDK 10 e Docker Desktop.
 
 ```powershell
-# 1. Banco de dados
-copy .env.example .env
-docker compose up -d
-
-# 2. Motor (Python)
+# Motor (Python)
 python -m pip install uv
 cd motor
 uv sync
@@ -38,7 +50,7 @@ uv run python -m pytest
 # Gerar os dados fictícios de exemplo (pasta dados_exemplo/)
 uv run python -m motor.ficticio --saida ../dados_exemplo
 
-# 3. API (C#): testes dentro de um container
+# API (C#): testes dentro de um container, com PostgreSQL de verdade (Testcontainers)
 cd ..
 .\scripts\testar_api.ps1
 ```
@@ -49,6 +61,6 @@ cd ..
 2. [Requisitos](docs/02_requisitos.md): o que o sistema faz e o que fica de fora
 3. [Arquitetura](docs/03_arquitetura.md): como as peças conversam
 4. [Marcos](docs/04_marcos.md): o plano de entrega
-5. [Formatos](docs/05_formatos.md): arquivos aceitos e a resposta da API do motor
+5. [Formatos](docs/05_formatos.md): arquivos aceitos e as rotas das APIs
 6. [Decisões (ADRs)](docs/decisoes/README.md): por que cada tecnologia foi escolhida
 7. [Relatórios](docs/relatorios/): o que foi feito em cada etapa

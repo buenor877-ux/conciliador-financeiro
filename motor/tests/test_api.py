@@ -38,6 +38,10 @@ def test_conciliar_ofx(pasta_dados):
     assert {a["tipo"] for a in corpo["alertas"]} == {
         "duplicidade", "sem_lancamento", "sem_movimento", "valor_divergente",
     }  # fmt: skip
+    # as linhas lidas voltam para a API C# gravar no banco
+    assert len(corpo["movimentos"]) == corpo["resumo"]["movimentos_extrato"]
+    assert len(corpo["lancamentos"]) == corpo["resumo"]["lancamentos"]
+    assert corpo["movimentos"][0].keys() == {"id", "data", "valor", "descricao"}
 
 
 def test_conciliar_csv_com_regras(pasta_dados):
