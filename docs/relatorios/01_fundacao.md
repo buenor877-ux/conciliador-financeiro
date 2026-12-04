@@ -47,6 +47,7 @@ A primeira análise reprovou no **portão de qualidade**: nota de segurança **C
 |---|---|---|
 | Dependências sem versões travadas (`pip install` sem lockfile) | Cada execução do CI pode baixar uma versão diferente de uma biblioteca, inclusive uma versão maliciosa publicada depois | **uv + `uv.lock`**: as versões exatas e os hashes ficam gravados; o CI usa `uv sync --locked` |
 | Instalação que pode executar scripts de setup (`pip install` sem `--only-binary`) | Instalar a partir do código-fonte roda scripts de terceiros na máquina | `uv sync --no-build`: só aceita pacotes já compilados (wheels) |
+| Action de terceiro fixada por etiqueta (`setup-uv@v7`) | A etiqueta pode ser movida pelo dono para outro código; o hash do commit não muda nunca | fixada pelo hash do commit, com a versão em comentário (`# v7.6.0`) |
 | `public partial class Program;` desnecessário | No .NET 10 a classe `Program` já é pública para os testes | linha removida |
 | `app.Run()` → `await app.RunAsync()` | Em código assíncrono, usar a versão assíncrona | trocado |
 
