@@ -1,0 +1,105 @@
+# 04. Marcos (backlog)
+
+Cada marco é entregue em uma branch com pull request, passa no CI e no SonarCloud e termina com um relatório em `docs/relatorios/`.
+
+| # | Marco | Semanas de foco (estimativa) |
+|---|---|---|
+| 0 | Planejamento (este documento) | — |
+| 1 | Fundação | 1 |
+| 2 | Motor de conciliação | 2 |
+| 3 | API e banco de dados | 2 a 3 |
+| 4 | Segurança | 1 a 2 |
+| 5 | Tela | 2 |
+| 6 | Processamento em fila | 1 a 2 |
+| 7 | Regras inteligentes | 1 a 2 |
+| 8 | Relatórios | 1 a 2 |
+| 9 | PrivaIA 2.0 | 1 a 2 |
+| 10 | Assistente com IA | 1 |
+| 11 | Publicação | 1 |
+
+---
+
+## Marco 1. Fundação
+- [ ] `.gitignore` para Python e .NET
+- [ ] `docker-compose.yml` com PostgreSQL
+- [ ] Projeto Python do motor com `pyproject.toml`, Ruff e pytest (um teste de exemplo)
+- [ ] Solução .NET com projeto da API e projeto de testes xUnit (um teste de exemplo)
+- [ ] GitHub Actions: um job para Python e outro para .NET
+- [ ] SonarCloud ligado ao repositório, com selo no README
+
+**Pronto quando:** `docker compose up` sobe o PostgreSQL e o CI fica verde nas duas linguagens.
+
+## Marco 2. Motor de conciliação
+- [ ] Gerador de dados fictícios (extratos de 3 bancos + lançamentos), com erros de propósito
+- [ ] Leitor de OFX (ofxtools) e de CSV (Polars)
+- [ ] Leitor de lançamentos em Excel/CSV
+- [ ] Conciliação em 3 níveis (RF07) com rapidfuzz
+- [ ] Detecção de duplicidade, lançamento faltando e movimento não ocorrido
+- [ ] Rota `POST /conciliar` no FastAPI
+
+**Pronto quando:** os dados de exemplo chegam a 80% de conciliação automática, com testes.
+
+## Marco 3. API e banco de dados
+- [ ] Entidades: Empresa, ContaBancaria, Importacao, Movimento, Lancamento, Conciliacao
+- [ ] EF Core com migrations; Dapper para consultas de relatório
+- [ ] Controllers com validação (FluentValidation)
+- [ ] Logs com Serilog; documentação com Scalar
+- [ ] API chama o motor por HTTP
+- [ ] Testes xUnit com Testcontainers (PostgreSQL real no teste)
+
+**Pronto quando:** pelo Scalar dá para criar uma empresa, importar arquivos e ver o resultado salvo no banco.
+
+## Marco 4. Segurança
+- [ ] ASP.NET Identity: cadastro e login
+- [ ] JWT com prazo de validade
+- [ ] Perfis: Administrador, Analista, Leitor
+- [ ] Filtro multiempresa (RNF02)
+- [ ] Tabela de auditoria
+
+**Pronto quando:** um usuário de uma empresa não consegue ver dados de outra (com teste provando).
+
+## Marco 5. Tela
+- [ ] Login
+- [ ] Envio de extrato e de lançamentos
+- [ ] Painel da conciliação: exatos, prováveis e pendentes
+- [ ] Confirmar, rejeitar e conciliar à mão
+
+**Pronto quando:** dá para fazer uma conciliação completa só pela tela.
+
+## Marco 6. Processamento em fila
+- [ ] RabbitMQ no Docker Compose
+- [ ] Importações grandes vão para a fila; o motor consome
+- [ ] Hangfire com uma tarefa agendada (relatório diário)
+
+**Pronto quando:** um extrato de 50 mil linhas não trava a tela.
+
+## Marco 7. Regras inteligentes
+- [ ] Cadastro de regras (RF09)
+- [ ] Modelo scikit-learn que aprende a categoria com as correções (RF10)
+
+**Pronto quando:** depois de corrigir a categoria de um tipo de lançamento, o sistema passa a sugerir sozinho.
+
+## Marco 8. Relatórios
+- [ ] Excel do fechamento (openpyxl)
+- [ ] PDF do fechamento (QuestPDF)
+- [ ] Metabase no Docker, com painéis embutidos na tela
+
+**Pronto quando:** o fechamento do mês sai em Excel e em PDF, e os painéis aparecem na tela.
+
+## Marco 9. PrivaIA 2.0
+- [ ] Detectores novos: agência e conta, chave PIX aleatória
+- [ ] Nomes de pessoas: regra dos prefixos do extrato + spaCy
+- [ ] PrivaIA empacotado como biblioteca instalável
+
+**Pronto quando:** os extratos de exemplo saem sem nenhum dado pessoal visível, com testes.
+
+## Marco 10. Assistente com IA
+- [ ] Rota que explica uma divergência em português (Gemini)
+- [ ] Todo texto passa pelo PrivaIA antes da IA e é restaurado na resposta
+
+**Pronto quando:** o assistente explica as divergências e os testes provam que nenhum dado pessoal saiu.
+
+## Marco 11. Publicação
+- [ ] Demo online
+- [ ] README final com prints e GIF
+- [ ] Vídeo curto e post no LinkedIn

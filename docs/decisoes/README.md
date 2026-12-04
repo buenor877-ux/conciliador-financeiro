@@ -1,0 +1,23 @@
+# Decisões de arquitetura (ADRs)
+
+Um **ADR** (Architecture Decision Record) registra **uma decisão**: o contexto, o que foi decidido, as alternativas e as consequências. Serve para qualquer pessoa entender, meses depois, **por que** o projeto é como é.
+
+| ADR | Decisão |
+|---|---|
+| [0001](0001-python-e-csharp.md) | Python para dados, C# para o sistema |
+| [0002](0002-polars.md) | Polars no lugar do pandas |
+| [0003](0003-fastapi-no-motor.md) | FastAPI para expor o motor |
+| [0004](0004-http-e-rabbitmq.md) | HTTP primeiro, RabbitMQ depois |
+| [0005](0005-postgresql.md) | PostgreSQL como banco de dados |
+| [0006](0006-ef-core-e-dapper.md) | EF Core no dia a dia, Dapper nos relatórios |
+| [0007](0007-controllers.md) | API com Controllers |
+| [0008](0008-blazor.md) | Tela em Blazor |
+| [0009](0009-identity-e-jwt.md) | Login com ASP.NET Identity e JWT |
+| [0010](0010-metabase.md) | Metabase para os painéis |
+| [0011](0011-sonarcloud.md) | SonarCloud para qualidade e segurança |
+| [0012](0012-privaia-como-biblioteca.md) | PrivaIA 2.0 como biblioteca |
+| [0013](0013-dados-ficticios.md) | Somente dados fictícios |
+| [0014](0014-multiempresa.md) | Multiempresa desde o início |
+
+## Como escrever um novo ADR
+Copie um existente, use o próximo número e preencha: **Contexto**, **Decisão**, **Alternativas consideradas**, **Consequências**. Uma decisão nunca é apagada: se mudar, cria-se um ADR novo que **substitui** o antigo.
