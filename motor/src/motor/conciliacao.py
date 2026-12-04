@@ -39,6 +39,8 @@ class Resultado:
     total_lancamentos: int
     pendentes_extrato: list[str] = field(default_factory=list)
     pendentes_lancamentos: list[str] = field(default_factory=list)
+    movimentos: list[dict[str, Any]] = field(default_factory=list)
+    lancamentos: list[dict[str, Any]] = field(default_factory=list)
 
     def resumo(self) -> dict[str, Any]:
         exatos = sum(1 for p in self.pares if p["nivel"] == "exato")
@@ -56,7 +58,14 @@ class Resultado:
         }
 
     def para_json(self) -> dict[str, Any]:
-        return {"resumo": self.resumo(), "pares": self.pares, "alertas": self.alertas}
+        """Resposta da API. Traz também as linhas lidas, para a API C# gravar no banco."""
+        return {
+            "resumo": self.resumo(),
+            "pares": self.pares,
+            "alertas": self.alertas,
+            "movimentos": self.movimentos,
+            "lancamentos": self.lancamentos,
+        }
 
 
 def conciliar(
@@ -87,6 +96,8 @@ def conciliar(
         total_lancamentos=lancamentos.height,
         pendentes_extrato=e_pend["id"].to_list(),
         pendentes_lancamentos=l_pend["id"].to_list(),
+        movimentos=_linhas(extrato),
+        lancamentos=_linhas(lancamentos),
     )
 
 
@@ -147,6 +158,18 @@ def _sem_pareados(
     ids_e = [p["id"] for p in pares]
     ids_l = [p["id_l"] for p in pares]
     return e.filter(~pl.col("id").is_in(ids_e)), lanc.filter(~pl.col("id").is_in(ids_l))
+
+
+def _linhas(tabela: pl.DataFrame) -> list[dict[str, Any]]:
+    return [
+        {
+            "id": linha["id"],
+            "data": linha["data"].isoformat(),
+            "valor": formatar(linha["valor"]),
+            "descricao": linha["descricao"],
+        }
+        for linha in tabela.iter_rows(named=True)
+    ]
 
 
 def _par(linha: dict[str, Any], nivel: str) -> dict[str, Any]:

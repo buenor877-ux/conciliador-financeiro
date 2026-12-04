@@ -39,7 +39,7 @@ def ler_ofx(conteudo: bytes) -> pl.DataFrame:
     if not blocos:
         raise ArquivoInvalidoError("Nenhuma transação (<STMTTRN>) encontrada no OFX.")
     linhas = [_transacao_ofx(bloco, numero) for numero, bloco in enumerate(blocos, start=1)]
-    return pl.DataFrame(linhas, schema=ESQUEMA, orient="row")
+    return _sem_ids_repetidos(pl.DataFrame(linhas, schema=ESQUEMA, orient="row"))
 
 
 def _decodificar_ofx(conteudo: bytes) -> str:
@@ -118,12 +118,22 @@ def _padronizar(tabela: pl.DataFrame, prefixo_id: str) -> pl.DataFrame:
         tabela = tabela.with_columns(
             (pl.lit(prefixo_id) + (pl.int_range(pl.len()) + 1).cast(pl.String)).alias("id")
         )
-    return tabela.select(
-        pl.col("id").cast(pl.String),
-        _coluna_data(tabela.schema["data"]),
-        pl.col("valor").map_elements(para_centavos, return_dtype=pl.Int64),
-        pl.col("descricao").cast(pl.String).fill_null(""),
+    return _sem_ids_repetidos(
+        tabela.select(
+            pl.col("id").cast(pl.String),
+            _coluna_data(tabela.schema["data"]),
+            pl.col("valor").map_elements(para_centavos, return_dtype=pl.Int64),
+            pl.col("descricao").cast(pl.String).fill_null(""),
+        )
     )
+
+
+def _sem_ids_repetidos(tabela: pl.DataFrame) -> pl.DataFrame:
+    """O id identifica a linha no resultado e no banco: não pode se repetir."""
+    repetidos = tabela.filter(pl.col("id").is_duplicated())["id"].unique().sort().to_list()
+    if repetidos:
+        raise ArquivoInvalidoError(f"Ids repetidos no arquivo: {repetidos[:5]}")
+    return tabela
 
 
 def _coluna_data(tipo: pl.DataType) -> pl.Expr:

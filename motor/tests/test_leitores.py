@@ -102,3 +102,12 @@ def test_extrato_escolhe_leitor_pela_extensao():
     assert ler_extrato(b"data;descricao;valor\n01/11/2026;x;1,00\n", "e.csv").height == 1
     with pytest.raises(ArquivoInvalidoError):
         ler_extrato(b"", "e.pdf")
+
+
+def test_ids_repetidos_sao_recusados():
+    conteudo = b"id;data;descricao;valor\nX1;01/11/2026;a;1,00\nX1;02/11/2026;b;2,00\n"
+    with pytest.raises(ArquivoInvalidoError, match="repetidos"):
+        ler_lancamentos(conteudo, "l.csv")
+    ofx = b"<OFX><STMTTRN><DTPOSTED>20261110<TRNAMT>1<FITID>A</STMTTRN>" * 2 + b"</OFX>"
+    with pytest.raises(ArquivoInvalidoError, match="repetidos"):
+        ler_ofx(ofx)

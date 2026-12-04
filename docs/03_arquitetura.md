@@ -40,14 +40,20 @@ sequenceDiagram
     participant M as Motor Python
     participant DB as PostgreSQL
     U->>T: envia extrato.ofx
-    T->>A: POST /importacoes
-    A->>DB: registra a importação
-    A->>M: POST /conciliar (extrato + lançamentos)
-    M-->>A: pares exatos, prováveis e pendentes
-    A->>DB: salva o resultado
-    A-->>T: resumo da conciliação
+    T->>A: POST /empresas/{id}/contas/{id}/importacoes
+    A->>DB: este extrato (hash SHA-256) já entrou nesta conta?
+    alt já entrou
+        A-->>T: 409 Conflict (RF06)
+    else é novo
+        A->>M: POST /conciliar (extrato + lançamentos)
+        M-->>A: linhas lidas, pares, alertas e resumo
+        A->>DB: grava tudo numa única transação
+        A-->>T: 201 + resumo da conciliação
+    end
     T-->>U: painel com o que precisa de atenção
 ```
+
+Se o motor recusar o arquivo, a API responde **422**; se o motor estiver fora do ar, **503**. Nos dois casos nada é gravado.
 
 A partir do Marco 6, arquivos grandes vão pela **fila** (RabbitMQ): a API responde na hora "recebido" e o motor processa em segundo plano.
 

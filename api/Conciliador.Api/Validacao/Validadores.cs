@@ -1,0 +1,53 @@
+using Conciliador.Api.Contratos;
+using FluentValidation;
+
+namespace Conciliador.Api.Validacao;
+
+// FluentValidation: cada regra fica escrita como uma frase.
+// Os validadores rodam antes do controller (ver FiltroDeValidacao).
+
+public sealed class NovaEmpresaValidador : AbstractValidator<NovaEmpresa>
+{
+    public NovaEmpresaValidador()
+    {
+        RuleFor(x => x.Nome).NotEmpty().MaximumLength(150);
+        RuleFor(x => x.Cnpj).Must(Cnpj.EhValido).WithMessage("CNPJ inválido.");
+    }
+}
+
+public sealed class NovaContaValidador : AbstractValidator<NovaConta>
+{
+    public NovaContaValidador()
+    {
+        RuleFor(x => x.Banco).Matches(@"^\d{3}$").WithMessage("O banco deve ter 3 dígitos (ex.: 001).");
+        RuleFor(x => x.Agencia).NotEmpty().Matches(@"^\d{1,5}(-[\dXx])?$")
+            .WithMessage("Agência no formato 1234 ou 1234-5.");
+        RuleFor(x => x.Numero).NotEmpty().Matches(@"^\d{1,12}(-[\dXx])?$")
+            .WithMessage("Conta no formato 12345 ou 12345-6.");
+        RuleFor(x => x.Apelido).MaximumLength(60);
+    }
+}
+
+public sealed class NovaImportacaoValidador : AbstractValidator<NovaImportacao>
+{
+    /// <summary>Mesmo limite do motor (10 MB por arquivo).</summary>
+    public const long TamanhoMaximo = 10 * 1024 * 1024;
+
+    public NovaImportacaoValidador()
+    {
+        RuleFor(x => x.Extrato).NotNull().WithMessage("Envie o extrato.")
+            .Must(a => Extensao(a, ".ofx", ".csv")).WithMessage("O extrato deve ser .ofx ou .csv.")
+            .Must(TamanhoAceito).WithMessage("O extrato deve ter de 1 byte a 10 MB.");
+        RuleFor(x => x.Lancamentos).NotNull().WithMessage("Envie os lançamentos.")
+            .Must(a => Extensao(a, ".xlsx", ".csv")).WithMessage("Os lançamentos devem ser .xlsx ou .csv.")
+            .Must(TamanhoAceito).WithMessage("Os lançamentos devem ter de 1 byte a 10 MB.");
+        RuleFor(x => x.DiasTolerancia).InclusiveBetween(0, 15);
+        RuleFor(x => x.SimilaridadeMinima).InclusiveBetween(0, 100);
+    }
+
+    private static bool Extensao(IFormFile? arquivo, params string[] aceitas) =>
+        arquivo is null || aceitas.Contains(Path.GetExtension(arquivo.FileName).ToLowerInvariant());
+
+    private static bool TamanhoAceito(IFormFile? arquivo) =>
+        arquivo is null || arquivo.Length is > 0 and <= TamanhoMaximo;
+}

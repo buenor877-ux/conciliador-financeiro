@@ -1,7 +1,11 @@
 # Serviços do Conciliador Financeiro.
-# Subir:   docker compose up -d
-# Parar:   docker compose down
+# Subir tudo:  docker compose up -d --build
+# Parar:       docker compose down
 # Os valores vêm do arquivo .env (modelo em .env.example).
+#
+# Endereços depois de subir:
+#   API + documentação (Scalar): http://localhost:5100/scalar
+#   Motor (documentação do FastAPI): http://localhost:8000/docs
 
 services:
   postgres:
@@ -20,6 +24,35 @@ services:
       interval: 5s
       timeout: 3s
       retries: 10
+    restart: unless-stopped
+
+  motor:
+    build: ./motor
+    container_name: conciliador-motor
+    ports:
+      - "8000:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/saude')"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  api:
+    build: ./api
+    container_name: conciliador-api
+    environment:
+      # Development liga a documentação (Scalar) e aplica as migrations ao iniciar.
+      ASPNETCORE_ENVIRONMENT: Development
+      ConnectionStrings__Conciliador: "Host=postgres;Port=5432;Database=${POSTGRES_DB};Username=${POSTGRES_USER};Password=${POSTGRES_PASSWORD}"
+      Motor__Url: http://motor:8000/
+    ports:
+      - "5100:5100"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      motor:
+        condition: service_healthy
     restart: unless-stopped
 
 volumes:

@@ -1,4 +1,4 @@
-# 05. Formatos de arquivo e da API do motor
+# 05. Formatos de arquivo e das APIs
 
 ## Extrato bancário
 
@@ -21,7 +21,7 @@ data;descricao;valor
 - Separador `;` ou `,` (detectado pela primeira linha).
 - Data `dd/mm/aaaa`. Valor no formato brasileiro (`1.234,56`) ou com ponto (`1234.56`). Negativo = saída.
 - Codificação UTF-8 ou Windows-1252. Nomes de coluna sem diferença de maiúscula ou acento (`Descrição` = `descricao`).
-- Coluna `id` opcional.
+- Coluna `id` opcional. Se existir, **não pode repetir** (o id identifica a linha no banco).
 
 ## Lançamentos do financeiro
 Excel (`.xlsx`) ou CSV, com as colunas `data`, `descricao`, `valor` e `id` (opcional). Mesmas regras do CSV acima. No Excel, a data pode ser uma célula de data.
@@ -53,10 +53,42 @@ Resposta (resumida):
              "similaridade": 100.0}],
   "alertas": [{"tipo": "duplicidade", "mensagem": "...", "extrato_id": "AUR00031",
                "lancamento_id": null, "data": "2026-11-09", "valor": "-1993.14",
-               "descricao": "PIX ENV LOPES S.A."}]
+               "descricao": "PIX ENV LOPES S.A."}],
+  "movimentos": [{"id": "AUR00001", "data": "2026-11-01", "valor": "2686.71",
+                  "descricao": "PIX REC VALENTINA VIEIRA"}],
+  "lancamentos": [{"id": "L0001", "data": "2026-11-01", "valor": "2686.71",
+                   "descricao": "Recebimento cliente Valentina Vieira - NF 828"}]
 }
 ```
 - **Valores sempre como texto** com ponto decimal (ADR 0016).
 - Tipos de alerta: `duplicidade`, `sem_lancamento`, `sem_movimento`, `valor_divergente`.
+- `movimentos` e `lancamentos`: **todas** as linhas lidas dos dois arquivos. A API C# grava essas linhas no banco (o motor não grava nada).
 
 Erros: `422` arquivo ou parâmetro inválido; `413` arquivo maior que 10 MB.
+
+## API do sistema (C#)
+
+Documentação interativa em **http://localhost:5100/scalar** (com `docker compose up -d --build`).
+
+| Método | Rota | O que faz |
+|---|---|---|
+| POST | `/empresas` | cadastra empresa (`nome`, `cnpj` com ou sem pontuação) |
+| GET | `/empresas`, `/empresas/{id}` | lista / busca |
+| POST | `/empresas/{empresaId}/contas` | cadastra conta (`banco` 3 dígitos, `agencia`, `numero`, `apelido`) |
+| GET | `/empresas/{empresaId}/contas` | lista as contas |
+| POST | `/empresas/{empresaId}/contas/{contaId}/importacoes` | envia `Extrato` e `Lancamentos` (multipart) e concilia |
+| GET | `/empresas/{empresaId}/importacoes` | lista as importações |
+| GET | `.../importacoes/{id}` | resumo |
+| GET | `.../importacoes/{id}/conciliacoes` | pares exatos e prováveis |
+| GET | `.../importacoes/{id}/pendencias` | linhas sem par |
+| GET | `.../importacoes/{id}/alertas` | alertas |
+
+Respostas de erro no padrão **ProblemDetails** (RFC 9457):
+
+| Código | Quando |
+|---|---|
+| 400 | dado inválido (CNPJ, extensão do arquivo, parâmetro fora da faixa); lista os campos com erro |
+| 404 | empresa, conta ou importação não existe (ou é de outra empresa) |
+| 409 | CNPJ ou conta repetidos; extrato já importado nesta conta |
+| 422 | o motor recusou o arquivo (ex.: OFX sem transações) |
+| 503 | o motor está fora do ar |
