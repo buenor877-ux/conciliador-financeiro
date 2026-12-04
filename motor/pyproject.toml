@@ -6,6 +6,10 @@ readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
     "fastapi>=0.115",
+    "fastexcel>=0.22.0",
+    "polars>=2.2.0",
+    "python-multipart>=0.0.34",
+    "rapidfuzz>=3.14.7",
     "uvicorn[standard]>=0.30",
 ]
 
@@ -15,16 +19,17 @@ dev = [
     "pytest-cov>=5",
     "httpx2>=2.18",
     "ruff>=0.6",
+    "faker>=40.69.0",
+    "xlsxwriter>=3.3.5",
 ]
 
-[tool.uv]
-# O motor é um serviço, não uma biblioteca: não precisa ser "instalado".
-# O código é encontrado pelo pytest via pythonpath (abaixo) e pelo uvicorn via --app-dir.
-package = false
+[build-system]
+# uv_build: empacotador do próprio uv; instala o código de src/motor na .venv.
+requires = ["uv_build>=0.9,<0.14"]
+build-backend = "uv_build"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-pythonpath = ["src"]
 addopts = "-q"
 
 [tool.coverage.run]

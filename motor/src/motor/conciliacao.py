@@ -1,0 +1,263 @@
+"""Conciliação entre o extrato do banco e os lançamentos do financeiro.
+
+Níveis (docs/02_requisitos.md, RF07):
+- exato:    mesmo valor e mesma data;
+- provável: mesmo valor, data com até N dias de diferença e descrições parecidas;
+- pendente: sem par.
+
+Cada movimento casa com no máximo um lançamento, e vice-versa.
+Quando há mais de um candidato, vence o de descrição mais parecida e,
+no empate, o de data mais próxima.
+"""
+
+from dataclasses import dataclass, field
+from typing import Any
+
+import polars as pl
+from rapidfuzz import fuzz
+
+from motor.dinheiro import formatar
+from motor.texto import normalizar
+
+
+@dataclass(frozen=True)
+class Regras:
+    """Parâmetros da conciliação. Os valores padrão estão no RF07."""
+
+    dias_tolerancia: int = 3
+    similaridade_minima: float = 60.0
+    dias_duplicidade: int = 5
+    similaridade_duplicidade: float = 90.0
+    diferenca_maxima_divergencia: float = 0.10  # 10% do valor
+
+
+@dataclass
+class Resultado:
+    pares: list[dict[str, Any]]
+    alertas: list[dict[str, Any]]
+    total_extrato: int
+    total_lancamentos: int
+    pendentes_extrato: list[str] = field(default_factory=list)
+    pendentes_lancamentos: list[str] = field(default_factory=list)
+
+    def resumo(self) -> dict[str, Any]:
+        exatos = sum(1 for p in self.pares if p["nivel"] == "exato")
+        provaveis = len(self.pares) - exatos
+        taxa = (exatos + provaveis) / self.total_extrato if self.total_extrato else 0.0
+        return {
+            "movimentos_extrato": self.total_extrato,
+            "lancamentos": self.total_lancamentos,
+            "exatos": exatos,
+            "provaveis": provaveis,
+            "pendentes_extrato": len(self.pendentes_extrato),
+            "pendentes_lancamentos": len(self.pendentes_lancamentos),
+            "alertas": len(self.alertas),
+            "taxa_automatica": round(taxa, 4),
+        }
+
+    def para_json(self) -> dict[str, Any]:
+        return {"resumo": self.resumo(), "pares": self.pares, "alertas": self.alertas}
+
+
+def conciliar(
+    extrato: pl.DataFrame, lancamentos: pl.DataFrame, regras: Regras | None = None
+) -> Resultado:
+    """Concilia o extrato com os lançamentos e aponta as divergências."""
+    regras = regras or Regras()
+    e = _com_descricao_normalizada(extrato)
+    lanc = _com_descricao_normalizada(lancamentos)
+
+    exatos = _escolher(_candidatos(e, lanc, max_dias=0))
+    e_rest, l_rest = _sem_pareados(e, lanc, exatos)
+
+    provaveis = _escolher(
+        _candidatos(e_rest, l_rest, max_dias=regras.dias_tolerancia).filter(
+            pl.col("similaridade") >= regras.similaridade_minima
+        )
+    )
+    e_pend, l_pend = _sem_pareados(e_rest, l_rest, provaveis)
+
+    conciliados = e.filter(pl.col("id").is_in([p["id"] for p in exatos + provaveis]))
+    alertas = _alertas(e_pend, l_pend, conciliados, regras)
+
+    return Resultado(
+        pares=[_par(p, "exato") for p in exatos] + [_par(p, "provavel") for p in provaveis],
+        alertas=alertas,
+        total_extrato=extrato.height,
+        total_lancamentos=lancamentos.height,
+        pendentes_extrato=e_pend["id"].to_list(),
+        pendentes_lancamentos=l_pend["id"].to_list(),
+    )
+
+
+# ---------------------------------------------------------------- pareamento
+
+
+def _com_descricao_normalizada(tabela: pl.DataFrame) -> pl.DataFrame:
+    return tabela.with_columns(
+        pl.col("descricao").map_elements(normalizar, return_dtype=pl.String).alias("norm")
+    )
+
+
+def _similaridade(a: str, b: str) -> float:
+    if not a or not b:
+        return 0.0
+    return float(fuzz.token_set_ratio(a, b))
+
+
+def _com_similaridade(candidatos: pl.DataFrame) -> pl.DataFrame:
+    notas = [
+        _similaridade(a, b) for a, b in zip(candidatos["norm"], candidatos["norm_l"], strict=True)
+    ]
+    return candidatos.with_columns(pl.Series("similaridade", notas, dtype=pl.Float64))
+
+
+def _com_dias(tabela: pl.DataFrame) -> pl.DataFrame:
+    return tabela.with_columns(
+        (pl.col("data_l") - pl.col("data")).dt.total_days().abs().alias("dias")
+    )
+
+
+def _candidatos(e: pl.DataFrame, lanc: pl.DataFrame, max_dias: int) -> pl.DataFrame:
+    """Todos os pares possíveis com o mesmo valor e datas próximas."""
+    pares = _com_dias(e.join(lanc, on="valor", how="inner", suffix="_l"))
+    return _com_similaridade(pares.filter(pl.col("dias") <= max_dias))
+
+
+def _escolher(candidatos: pl.DataFrame) -> list[dict[str, Any]]:
+    """Escolha gulosa um-para-um: melhor similaridade primeiro, depois menor distância."""
+    ordenados = candidatos.sort(
+        ["similaridade", "dias", "id", "id_l"], descending=[True, False, False, False]
+    )
+    usados_e: set[str] = set()
+    usados_l: set[str] = set()
+    escolhidos = []
+    for linha in ordenados.iter_rows(named=True):
+        if linha["id"] in usados_e or linha["id_l"] in usados_l:
+            continue
+        usados_e.add(linha["id"])
+        usados_l.add(linha["id_l"])
+        escolhidos.append(linha)
+    return escolhidos
+
+
+def _sem_pareados(
+    e: pl.DataFrame, lanc: pl.DataFrame, pares: list[dict[str, Any]]
+) -> tuple[pl.DataFrame, pl.DataFrame]:
+    ids_e = [p["id"] for p in pares]
+    ids_l = [p["id_l"] for p in pares]
+    return e.filter(~pl.col("id").is_in(ids_e)), lanc.filter(~pl.col("id").is_in(ids_l))
+
+
+def _par(linha: dict[str, Any], nivel: str) -> dict[str, Any]:
+    return {
+        "nivel": nivel,
+        "extrato_id": linha["id"],
+        "lancamento_id": linha["id_l"],
+        "data_extrato": linha["data"].isoformat(),
+        "data_lancamento": linha["data_l"].isoformat(),
+        "valor": formatar(linha["valor"]),
+        "descricao_extrato": linha["descricao"],
+        "descricao_lancamento": linha["descricao_l"],
+        "similaridade": round(linha["similaridade"], 1),
+    }
+
+
+# ---------------------------------------------------------------- alertas
+
+
+def _alertas(
+    e_pend: pl.DataFrame, l_pend: pl.DataFrame, conciliados: pl.DataFrame, regras: Regras
+) -> list[dict[str, Any]]:
+    divergentes = _divergencias_de_valor(e_pend, l_pend, regras)
+    ids_e_div = {d["id"] for d in divergentes}
+    ids_l_div = {d["id_l"] for d in divergentes}
+    e_resto = e_pend.filter(~pl.col("id").is_in(ids_e_div))
+
+    duplicados = _duplicidades(e_resto, conciliados, regras)
+    ids_dup = {d["id"] for d in duplicados}
+
+    alertas = [_alerta_divergencia(d) for d in divergentes]
+    alertas += [_alerta_duplicidade(d) for d in duplicados]
+    alertas += [
+        _alerta_simples(
+            linha, "sem_lancamento", "Movimento no extrato sem lançamento no financeiro."
+        )
+        for linha in e_resto.filter(~pl.col("id").is_in(ids_dup)).iter_rows(named=True)
+    ]
+    alertas += [
+        _alerta_simples(linha, "sem_movimento", "Lançamento sem movimento no extrato: não ocorreu?")
+        for linha in l_pend.filter(~pl.col("id").is_in(ids_l_div)).iter_rows(named=True)
+    ]
+    return alertas
+
+
+def _divergencias_de_valor(
+    e_pend: pl.DataFrame, l_pend: pl.DataFrame, regras: Regras
+) -> list[dict[str, Any]]:
+    """Mesmo pagamento (descrição parecida, data próxima) com valor diferente."""
+    if e_pend.is_empty() or l_pend.is_empty():
+        return []
+    cruzados = _com_dias(e_pend.join(l_pend, how="cross", suffix="_l"))
+    limite = pl.col("valor_l").abs() * regras.diferenca_maxima_divergencia
+    perto = cruzados.filter(
+        (pl.col("dias") <= regras.dias_tolerancia)
+        & (pl.col("valor") != pl.col("valor_l"))
+        & ((pl.col("valor") - pl.col("valor_l")).abs() <= limite)
+    )
+    candidatos = _com_similaridade(perto).filter(
+        pl.col("similaridade") >= regras.similaridade_minima
+    )
+    return _escolher(candidatos)
+
+
+def _duplicidades(
+    e_resto: pl.DataFrame, conciliados: pl.DataFrame, regras: Regras
+) -> list[dict[str, Any]]:
+    """Movimento pendente igual a outro já conciliado: possível pagamento em dobro."""
+    if e_resto.is_empty() or conciliados.is_empty():
+        return []
+    candidatos = _candidatos(e_resto, conciliados, max_dias=regras.dias_duplicidade).filter(
+        (pl.col("similaridade") >= regras.similaridade_duplicidade) & (pl.col("valor") < 0)
+    )
+    return _escolher(candidatos)
+
+
+def _alerta_divergencia(d: dict[str, Any]) -> dict[str, Any]:
+    diferenca = formatar(d["valor"] - d["valor_l"])
+    return {
+        "tipo": "valor_divergente",
+        "mensagem": f"Valor no extrato difere do lançamento em {diferenca}.",
+        "extrato_id": d["id"],
+        "lancamento_id": d["id_l"],
+        "data": d["data"].isoformat(),
+        "valor": formatar(d["valor"]),
+        "valor_lancamento": formatar(d["valor_l"]),
+        "descricao": d["descricao"],
+    }
+
+
+def _alerta_duplicidade(d: dict[str, Any]) -> dict[str, Any]:
+    return {
+        "tipo": "duplicidade",
+        "mensagem": "Possível pagamento em duplicidade: igual ao movimento já conciliado "
+        f"{d['id_l']}.",
+        "extrato_id": d["id"],
+        "lancamento_id": None,
+        "data": d["data"].isoformat(),
+        "valor": formatar(d["valor"]),
+        "descricao": d["descricao"],
+    }
+
+
+def _alerta_simples(linha: dict[str, Any], tipo: str, mensagem: str) -> dict[str, Any]:
+    eh_extrato = tipo == "sem_lancamento"
+    return {
+        "tipo": tipo,
+        "mensagem": mensagem,
+        "extrato_id": linha["id"] if eh_extrato else None,
+        "lancamento_id": None if eh_extrato else linha["id"],
+        "data": linha["data"].isoformat(),
+        "valor": formatar(linha["valor"]),
+        "descricao": linha["descricao"],
+    }

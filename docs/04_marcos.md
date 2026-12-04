@@ -25,17 +25,17 @@ Cada marco é entregue em uma branch com pull request, passa no CI e no SonarClo
 - [x] Projeto Python do motor com `pyproject.toml`, Ruff e pytest (um teste de exemplo)
 - [x] Solução .NET com projeto da API e projeto de testes xUnit (um teste de exemplo)
 - [x] GitHub Actions: um job para Python e outro para .NET
-- [ ] SonarCloud ligado ao repositório, com selo no README (falta: conta e token, feito pelo usuário)
+- [x] SonarCloud ligado ao repositório, com selo no README
 
 **Pronto quando:** `docker compose up` sobe o PostgreSQL e o CI fica verde nas duas linguagens.
 
 ## Marco 2. Motor de conciliação
-- [ ] Gerador de dados fictícios (extratos de 3 bancos + lançamentos), com erros de propósito
-- [ ] Leitor de OFX (ofxtools) e de CSV (Polars)
-- [ ] Leitor de lançamentos em Excel/CSV
-- [ ] Conciliação em 3 níveis (RF07) com rapidfuzz
-- [ ] Detecção de duplicidade, lançamento faltando e movimento não ocorrido
-- [ ] Rota `POST /conciliar` no FastAPI
+- [x] Gerador de dados fictícios (extratos de 3 bancos + lançamentos), com erros de propósito
+- [x] Leitor de OFX (próprio, ver ADR 0015) e de CSV (Polars)
+- [x] Leitor de lançamentos em Excel/CSV
+- [x] Conciliação em 3 níveis (RF07) com rapidfuzz
+- [x] Detecção de duplicidade, lançamento faltando e movimento não ocorrido
+- [x] Rota `POST /conciliar` no FastAPI
 
 **Pronto quando:** os dados de exemplo chegam a 80% de conciliação automática, com testes.
 

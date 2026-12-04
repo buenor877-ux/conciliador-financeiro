@@ -4,7 +4,7 @@ Um **ADR** (Architecture Decision Record) registra **uma decisão**: o contexto,
 
 | ADR | Decisão |
 |---|---|
-| [0001](0001-python-e-csharp.md) | Python para dados, C# para o sistema |
+| [0001](0001-python-e-csharp.md) | Python para dados, C# para o sistema (o ofxtools foi trocado: ver 0015) |
 | [0002](0002-polars.md) | Polars no lugar do pandas |
 | [0003](0003-fastapi-no-motor.md) | FastAPI para expor o motor |
 | [0004](0004-http-e-rabbitmq.md) | HTTP primeiro, RabbitMQ depois |
@@ -18,6 +18,9 @@ Um **ADR** (Architecture Decision Record) registra **uma decisão**: o contexto,
 | [0012](0012-privaia-como-biblioteca.md) | PrivaIA 2.0 como biblioteca |
 | [0013](0013-dados-ficticios.md) | Somente dados fictícios |
 | [0014](0014-multiempresa.md) | Multiempresa desde o início |
+| [0015](0015-leitor-ofx-proprio.md) | Leitor de OFX próprio no lugar do ofxtools |
+| [0016](0016-valores-em-centavos.md) | Valores em centavos (inteiro) dentro do motor |
+| [0017](0017-uv.md) | uv para gerenciar o Python |
 
 ## Como escrever um novo ADR
 Copie um existente, use o próximo número e preencha: **Contexto**, **Decisão**, **Alternativas consideradas**, **Consequências**. Uma decisão nunca é apagada: se mudar, cria-se um ADR novo que **substitui** o antigo.
