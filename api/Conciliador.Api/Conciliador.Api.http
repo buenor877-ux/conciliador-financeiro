@@ -1,0 +1,6 @@
+@Conciliador.Api_HostAddress = http://localhost:5100
+
+GET {{Conciliador.Api_HostAddress}}/saude
+Accept: application/json
+
+###

@@ -1,5 +1,7 @@
 # Conciliador Financeiro
 
+[![CI](https://github.com/buenor877-ux/conciliador-financeiro/actions/workflows/ci.yml/badge.svg)](https://github.com/buenor877-ux/conciliador-financeiro/actions/workflows/ci.yml)
+
 Sistema que confere o **extrato do banco** contra os **lançamentos do financeiro** (contas a pagar e a receber), concilia o que bate e aponta o que não bate: pagamento em duplicidade, tarifa não lançada, cliente que pagou e não foi baixado.
 
 > 🚧 Em construção. Projeto de portfólio com **dados fictícios**.
@@ -15,6 +17,26 @@ Sistema que confere o **extrato do banco** contra os **lançamentos do financeir
 | Relatórios | openpyxl · QuestPDF · Metabase |
 | Privacidade e IA | PrivaIA 2.0 · Gemini |
 | Qualidade | pytest · xUnit · Testcontainers · SonarCloud · GitHub Actions · Docker Compose |
+
+## Como rodar (desenvolvimento)
+
+Pré-requisitos: Python 3.12+, .NET SDK 10 e Docker Desktop.
+
+```powershell
+# 1. Banco de dados
+copy .env.example .env
+docker compose up -d
+
+# 2. Motor (Python)
+cd motor
+python -m venv .venv
+.venv\Scripts\python -m pip install -e ".[dev]"
+.venv\Scripts\python -m pytest
+
+# 3. API (C#): testes dentro de um container
+cd ..
+.\scripts\testar_api.ps1
+```
 
 ## Documentação
 
