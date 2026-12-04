@@ -23,7 +23,7 @@ public sealed record ResultadoImportacao(SituacaoImportacao Situacao, Importacao
 /// 4. grava movimentos, lançamentos, conciliações e alertas numa única transação.
 /// Só a API grava no banco: o motor apenas calcula.
 /// </summary>
-public sealed class ServicoDeImportacao(
+public sealed partial class ServicoDeImportacao(
     ConciliadorDbContext banco,
     IClienteMotor motor,
     TimeProvider relogio,
@@ -68,12 +68,19 @@ public sealed class ServicoDeImportacao(
             return new(SituacaoImportacao.Duplicada, ImportacaoExistente: repetida);
         }
 
-        log.LogInformation(
-            "Importação {ImportacaoId} da empresa {EmpresaId}: {Movimentos} movimentos, {Exatos} exatos, {Provaveis} prováveis, {Alertas} alertas",
-            importacao.Id, empresaId, importacao.TotalMovimentos, importacao.Exatos,
+        LogImportacaoGravada(
+            log, importacao.Id, empresaId, importacao.TotalMovimentos, importacao.Exatos,
             importacao.Provaveis, importacao.TotalAlertas);
         return new(SituacaoImportacao.Criada, importacao);
     }
+
+    /// <summary>
+    /// Log gerado em tempo de compilação ([LoggerMessage]): não monta nada se o nível estiver desligado.
+    /// </summary>
+    [LoggerMessage(Level = LogLevel.Information,
+        Message = "Importação {ImportacaoId} da empresa {EmpresaId}: {Movimentos} movimentos, {Exatos} exatos, {Provaveis} prováveis, {Alertas} alertas")]
+    private static partial void LogImportacaoGravada(
+        ILogger log, Guid importacaoId, Guid empresaId, int movimentos, int exatos, int provaveis, int alertas);
 
     private static bool ViolouIndiceUnico(DbUpdateException erro) =>
         erro.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation };

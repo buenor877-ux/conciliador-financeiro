@@ -67,6 +67,15 @@
 - **API e motor no Docker já agora (ADR 0019).** O Windows bloqueia o `dotnet run`, então o Scalar só pode ser usado com a API no container.
 - **Sem login ainda.** Qualquer um acessa qualquer empresa. O filtro por usuário é o Marco 4. As rotas já levam o `empresaId` para facilitar.
 
+## 4.1 Correções depois do 1º push (PR #3)
+| Onde apontou | O que era | Correção |
+|---|---|---|
+| CI, job Motor: `ruff format --check` | Uma linha em branco antes da 1ª linha do `motor/src/motor/app.py` | Linha removida; o arquivo voltou a ser igual ao da `main` |
+| Sonar, CA1861 (5 vezes) | Avisos dentro da migration, que é código **gerado** pelo EF | Pasta `Migrations/` fora da análise do Sonar |
+| Sonar, CA1873 | O log da importação montava a lista de valores mesmo com o log desligado | Log com `[LoggerMessage]`: o C# gera o código na compilação e não monta nada à toa |
+
+**Ponto de estudo:** antes de cada commit, rode `python -m uv run ruff format --check .` na pasta `motor`. É o mesmo teste do CI.
+
 ## 5. Como conferir
 ### 5.1 Testes
 ```powershell
