@@ -20,7 +20,7 @@ Sistema que confere o **extrato do banco** contra os **lançamentos do financeir
 
 ## Como rodar (desenvolvimento)
 
-Pré-requisitos: Python 3.12+, .NET SDK 10 e Docker Desktop.
+Pré-requisitos: Python 3.12+, uv, .NET SDK 10 e Docker Desktop.
 
 ```powershell
 # 1. Banco de dados
@@ -28,10 +28,10 @@ copy .env.example .env
 docker compose up -d
 
 # 2. Motor (Python)
+python -m pip install uv
 cd motor
-python -m venv .venv
-.venv\Scripts\python -m pip install -e ".[dev]"
-.venv\Scripts\python -m pytest
+uv sync
+uv run pytest
 
 # 3. API (C#): testes dentro de um container
 cd ..

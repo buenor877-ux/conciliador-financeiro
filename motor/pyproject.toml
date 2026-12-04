@@ -9,7 +9,7 @@ dependencies = [
     "uvicorn[standard]>=0.30",
 ]
 
-[project.optional-dependencies]
+[dependency-groups]
 dev = [
     "pytest>=8",
     "pytest-cov>=5",
@@ -17,15 +17,14 @@ dev = [
     "ruff>=0.6",
 ]
 
-[build-system]
-requires = ["setuptools>=69"]
-build-backend = "setuptools.build_meta"
-
-[tool.setuptools.packages.find]
-where = ["src"]
+[tool.uv]
+# O motor é um serviço, não uma biblioteca: não precisa ser "instalado".
+# O código é encontrado pelo pytest via pythonpath (abaixo) e pelo uvicorn via --app-dir.
+package = false
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["src"]
 addopts = "-q"
 
 [tool.coverage.run]

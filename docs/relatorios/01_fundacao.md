@@ -40,6 +40,21 @@
 - **Sonar em workflow separado:** se o `SONAR_TOKEN` não existir, ele só avisa e não quebra o CI.
 - **Rota `/saude` nos dois serviços:** é o padrão de mercado (health check), usado por Docker, nuvem e monitoramento.
 
+## 3.1 Primeira análise do SonarCloud (e o que mudou por causa dela)
+A primeira análise reprovou no **portão de qualidade**: nota de segurança **C** (exigido: A). Cobertura: 100%. Bugs: 0.
+
+| Apontamento do Sonar | O que significa | Correção |
+|---|---|---|
+| Dependências sem versões travadas (`pip install` sem lockfile) | Cada execução do CI pode baixar uma versão diferente de uma biblioteca, inclusive uma versão maliciosa publicada depois | **uv + `uv.lock`**: as versões exatas e os hashes ficam gravados; o CI usa `uv sync --locked` |
+| Instalação que pode executar scripts de setup (`pip install` sem `--only-binary`) | Instalar a partir do código-fonte roda scripts de terceiros na máquina | `uv sync --no-build`: só aceita pacotes já compilados (wheels) |
+| `public partial class Program;` desnecessário | No .NET 10 a classe `Program` já é pública para os testes | linha removida |
+| `app.Run()` → `await app.RunAsync()` | Em código assíncrono, usar a versão assíncrona | trocado |
+
+Tecnologia nova desta correção:
+- **uv**: gerenciador de pacotes e ambientes Python (substitui `pip` + `venv`). Gera o `uv.lock`, que é o "retrato" exato de todas as dependências.
+- **`[dependency-groups]`**: padrão novo do Python (PEP 735) para dependências de desenvolvimento.
+- **`package = false`**: o motor é um serviço, não uma biblioteca; não precisa ser "instalado". O pytest acha o código por `pythonpath = ["src"]`.
+
 ## 4. Como conferir
 ```powershell
 cd C:\Users\User\Documents\conciliador_Financeiro
@@ -48,8 +63,10 @@ docker compose ps
 Deve mostrar `conciliador-postgres` com `healthy`.
 
 ```powershell
+python -m pip install uv
 cd motor
-.venv\Scripts\python -m pytest --cov
+uv sync
+uv run pytest --cov
 ```
 Deve mostrar `1 passed` e 100% de cobertura.
 
@@ -64,4 +81,5 @@ Deve terminar com `Passed! - Failed: 0, Passed: 1`.
 2. Qual a diferença entre o teste do Python (`TestClient`) e o do C# (`WebApplicationFactory`)? O que os dois têm em comum?
 3. O que o `healthcheck` do PostgreSQL resolve? O que aconteceria se a API tentasse conectar antes do banco ficar pronto?
 4. Por que existem dois workflows (`ci.yml` e `sonarcloud.yml`) em vez de um só?
-5. No `pyproject.toml`, o que diferencia `dependencies` de `[project.optional-dependencies] dev`?
+5. No `pyproject.toml`, o que diferencia `dependencies` de `[dependency-groups] dev`?
+6. Por que um lockfile (`uv.lock`) deixa o projeto mais seguro? O que poderia acontecer sem ele?
