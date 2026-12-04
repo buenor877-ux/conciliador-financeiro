@@ -9,7 +9,7 @@
 - **Leitores** (`leitores.py`): OFX (leitor próprio), CSV e Excel, todos convertidos para o mesmo formato (`id`, `data`, `valor` em centavos, `descricao`).
 - **Conciliação** (`conciliacao.py`): 3 níveis (exato, provável, pendente) e 4 tipos de alerta.
 - **Rota `POST /conciliar`** (`app.py`): recebe os dois arquivos e devolve resumo, pares e alertas.
-- **47 testes**, cobertura de 99%.
+- **48 testes**, cobertura de 99%.
 - Documentos: `docs/05_formatos.md` e os ADRs 0015, 0016 e 0017.
 
 ## 2. Resultado com os dados fictícios
@@ -49,13 +49,23 @@ Meta da visão: 80% ou mais. Os 7,3% restantes são justamente os problemas colo
 - **Motor virou pacote instalável (`uv_build`).** Antes (relatório 01) era `package = false`. Mudou para o comando `python -m motor.ficticio` funcionar sem ajuste de caminho.
 - **`uv run python -m pytest` no Windows.** O Controle Inteligente de Aplicativos bloqueia o `pytest.exe`; chamando pelo Python funciona.
 
+## 4.1 Análise do SonarCloud no PR #2
+A primeira análise reprovou com 2 apontamentos. Os dois foram corrigidos:
+
+| Apontamento | Tipo | O que significa | Correção |
+|---|---|---|---|
+| `dinheiro.py`: acesso a atributo de um valor que pode ser `None` (S2259) | bug | O Sonar não garantiu que `Decimal / 100` devolve um `Decimal` antes de chamar `.quantize()` | troca da divisão por `Decimal.scaleb(-2)`, que só desloca a vírgula; mais simples e sem divisão |
+| `ficticio.py`: path traversal pelo argumento `--saida` (S8707) | vulnerabilidade | Quem roda o comando poderia mandar escrever em qualquer pasta do computador (ex.: `C:\Windows`) | função `pasta_segura()`: só aceita pastas dentro do repositório ou na pasta temporária; teste novo prova que recusa as outras |
+
+**Ponto de estudo:** o Sonar seguiu o caminho do dado desde o argumento da linha de comando até a escrita do arquivo. Isso se chama **análise de fluxo (taint analysis)**: dado de fora = não confiável até ser validado.
+
 ## 5. Como conferir
 ```powershell
 cd C:\Users\User\Documents\conciliador_Financeiro\motor
 python -m uv sync
 python -m uv run python -m pytest --cov
 ```
-Deve mostrar `47 passed` e cobertura de 99%.
+Deve mostrar `48 passed` e cobertura de 99%.
 
 Para ver a API funcionando:
 ```powershell
@@ -70,3 +80,4 @@ Abra http://localhost:8000/docs, clique em **POST /conciliar** → **Try it out*
 4. O que o `join` por `valor` faz em `_candidatos()`? Por que não usar `cross` ali também?
 5. Qual a diferença entre testar "o motor achou 2 duplicidades" e testar "cada par encontrado é o par verdadeiro"? Qual pega mais erros?
 6. Por que o leitor de OFX usa só os 8 primeiros dígitos de `DTPOSTED`?
+7. O que é path traversal? Por que `pasta_segura()` usa `resolve()` antes de comparar as pastas?

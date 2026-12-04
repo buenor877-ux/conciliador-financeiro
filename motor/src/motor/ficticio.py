@@ -13,6 +13,7 @@ import argparse
 import csv
 import io
 import random
+import tempfile
 from dataclasses import dataclass
 from datetime import date, timedelta
 from pathlib import Path
@@ -258,12 +259,26 @@ def gerar_tudo(pasta: Path, semente: int = 2026) -> dict[str, Gabarito]:
     return gabaritos
 
 
+# O gerador só escreve dentro do repositório ou da pasta temporária do sistema.
+RAIZ_DO_REPOSITORIO = Path(__file__).resolve().parents[3]
+PASTAS_PERMITIDAS = (RAIZ_DO_REPOSITORIO, Path(tempfile.gettempdir()).resolve())
+
+
+def pasta_segura(caminho: Path) -> Path:
+    """Recusa caminhos fora das pastas permitidas (proteção contra path traversal)."""
+    destino = caminho.resolve()
+    if not any(destino.is_relative_to(base) for base in PASTAS_PERMITIDAS):
+        raise ValueError(f"Pasta de saída fora do projeto: {destino}")
+    return destino
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Gera dados fictícios de conciliação.")
     parser.add_argument("--saida", type=Path, default=Path("../dados_exemplo"))
     parser.add_argument("--semente", type=int, default=2026)
     argumentos = parser.parse_args()
-    for banco, gabarito in gerar_tudo(argumentos.saida, argumentos.semente).items():
+    pasta = pasta_segura(argumentos.saida)
+    for banco, gabarito in gerar_tudo(pasta, argumentos.semente).items():
         print(f"{banco}: {gabarito}")
 
 

@@ -23,12 +23,14 @@ def para_centavos(valor: str | int | float | Decimal) -> int:
         decimal = Decimal(str(valor))
     else:
         decimal = _texto_para_decimal(valor)
-    return int((decimal.quantize(CENTAVO, rounding=ROUND_HALF_UP) * 100).to_integral_value())
+    # scaleb(2) desloca a vírgula 2 casas: 15.00 -> 1500 (sem multiplicação)
+    return int(decimal.quantize(CENTAVO, rounding=ROUND_HALF_UP).scaleb(2))
 
 
 def formatar(centavos: int) -> str:
     """Centavos para texto com ponto decimal: 150000 -> "1500.00"."""
-    return str((Decimal(centavos) / 100).quantize(CENTAVO))
+    # scaleb(-2) desloca a vírgula 2 casas para a esquerda: 1500 -> 15.00
+    return str(Decimal(centavos).scaleb(-2))
 
 
 def _texto_para_decimal(texto: str) -> Decimal:

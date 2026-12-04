@@ -4,7 +4,7 @@ from pathlib import Path
 import pytest
 
 from motor.conciliacao import conciliar
-from motor.ficticio import BANCOS, GeradorDeMes, gerar_tudo, main
+from motor.ficticio import BANCOS, RAIZ_DO_REPOSITORIO, GeradorDeMes, gerar_tudo, main, pasta_segura
 from motor.leitores import ler_extrato, ler_lancamentos
 
 
@@ -51,3 +51,13 @@ def test_linha_de_comando(tmp_path: Path, monkeypatch, capsys):
     main()
     assert len(list(tmp_path.iterdir())) == 6
     assert "banco_aurora" in capsys.readouterr().out
+
+
+def test_pasta_segura_aceita_o_repositorio_e_recusa_fora(tmp_path: Path):
+    assert (
+        pasta_segura(RAIZ_DO_REPOSITORIO / "dados_exemplo")
+        == (RAIZ_DO_REPOSITORIO / "dados_exemplo").resolve()
+    )
+    assert pasta_segura(tmp_path) == tmp_path.resolve()
+    with pytest.raises(ValueError, match="fora do projeto"):
+        pasta_segura(RAIZ_DO_REPOSITORIO.parent / "outro_lugar")
