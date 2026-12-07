@@ -6,7 +6,25 @@
 
 Sistema que confere o **extrato do banco** contra os **lançamentos do financeiro** (contas a pagar e a receber), concilia o que bate e aponta o que não bate: pagamento em duplicidade, tarifa não lançada, cliente que pagou e não foi baixado.
 
-> 🚧 Em construção. Projeto de portfólio com **dados fictícios**.
+> Projeto de portfólio com **dados fictícios**.
+
+![Passeio pelas telas: empresa, conciliação, pendências, alertas e fechamento do mês](docs/imagens/passeio.gif)
+
+## O que ele faz
+
+- Lê o extrato (OFX ou CSV) e a planilha do financeiro e **concilia em 3 níveis**: igual (sozinho), parecido (a pessoa confirma) e sem par.
+- **Aponta divergências:** duplicidade, movimento sem lançamento, lançamento que não ocorreu e valor diferente.
+- Categoriza por **regras** e aprende com as correções.
+- Arquivos grandes vão para uma **fila**; a tela não trava.
+- **Fechamento do mês** em Excel e PDF, com painéis.
+- **Assistente com IA** que explica uma divergência e só recebe o texto sem nomes e sem CPF.
+- Login, 3 perfis, separação entre empresas e auditoria.
+
+| Conciliação | Alertas |
+|---|---|
+| ![Painel da conciliação](docs/imagens/3-conciliacao.png) | ![Alertas com o botão Explicar com IA](docs/imagens/5-alertas.png) |
+| **Pendências** | **Fechamento do mês** |
+| ![Linhas sem par dos dois lados](docs/imagens/4-pendentes.png) | ![Totais do mês e botões de Excel e PDF](docs/imagens/6-fechamento.png) |
 
 ## Tecnologias
 
@@ -44,6 +62,15 @@ docker compose up -d --build
 **Assistente com IA (opcional):** coloque uma chave do Gemini em `GEMINI_API_KEY` no `.env`. Os dados pessoais são mascarados pelo PrivaIA antes de sair.
 
 Arquivos de exemplo para importar estão em `dados_exemplo/`.
+
+## Demonstração só do motor
+
+Uma página Streamlit que roda o motor nos dados de exemplo, sem banco e sem login:
+
+```powershell
+python -m pip install -r demo/requirements.txt
+python -m streamlit run demo/app.py
+```
 
 ## Como desenvolver
 

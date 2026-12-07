@@ -1,0 +1,4 @@
+streamlit>=1.57
+polars>=2.2.0
+fastexcel>=0.22.0
+rapidfuzz>=3.14.7
