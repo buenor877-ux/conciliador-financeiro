@@ -79,6 +79,12 @@ sequenceDiagram
     end
 ```
 
+## Categorias
+
+Depois de gravar uma importação, a API dá categoria às linhas do extrato (ADR 0025): aplica as **regras** da empresa e, para o resto, chama `POST /categorizar` no motor, enviando as **correções** já feitas. Quando a pessoa corrige uma linha, a API repete isso para a importação inteira.
+
+## Tarefas agendadas e fila
+
 O `motor-fila` é a mesma imagem do motor, rodando outro processo. A API também roda as **tarefas agendadas** com Hangfire (ADR 0024).
 
 ## Portas (ambiente local)

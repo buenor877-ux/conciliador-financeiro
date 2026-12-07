@@ -60,6 +60,7 @@ else if (_importacao?.Estado == EstadoImportacao.Falhou)
         <button type="button" role="tab" class="@Classe(Aba.Pendentes)" @onclick="() => _aba = Aba.Pendentes" id="aba-pendentes">Pendentes (@(PendentesExtrato.Count + PendentesLancamentos.Count))</button>
         <button type="button" role="tab" class="@Classe(Aba.Conciliados)" @onclick="() => _aba = Aba.Conciliados" id="aba-conciliados">Conciliados (@Conciliados)</button>
         <button type="button" role="tab" class="@Classe(Aba.Alertas)" @onclick="() => _aba = Aba.Alertas" id="aba-alertas">Alertas (@AlertasAbertos)</button>
+        <button type="button" role="tab" class="@Classe(Aba.Categorias)" @onclick="() => _aba = Aba.Categorias" id="aba-categorias">Categorias</button>
     </nav>
 
     @switch (_aba)
@@ -177,6 +178,10 @@ else if (_importacao?.Estado == EstadoImportacao.Falhou)
             </section>
             break;
 
+        case Aba.Categorias:
+            <AbaDeCategorias EmpresaId="EmpresaId" ImportacaoId="ImportacaoId" />
+            break;
+
         case Aba.Alertas:
             <section class="cartao" id="secao-alertas">
                 @if (_alertas.Count == 0)
@@ -216,6 +221,7 @@ else if (_importacao?.Estado == EstadoImportacao.Falhou)
         Pendentes,
         Conciliados,
         Alertas,
+        Categorias,
     }
 
     private const int Pagina = MostrarMais.Pagina;

@@ -31,6 +31,7 @@ public sealed partial class ServicoDeImportacao(
     ConciliadorDbContext banco,
     IClienteMotor motor,
     IFilaDeConciliacao fila,
+    ServicoDeCategorizacao categorizacao,
     Auditor auditor,
     TimeProvider relogio,
     ILogger<ServicoDeImportacao> log)
@@ -103,6 +104,7 @@ public sealed partial class ServicoDeImportacao(
             return new(SituacaoImportacao.Enfileirada, importacao);
         }
 
+        await categorizacao.CategorizarSemFalharAsync(empresaId, importacao.Id, cancelamento);
         LogImportacaoGravada(
             log, importacao.Id, empresaId, importacao.TotalMovimentos, importacao.Exatos,
             importacao.Provaveis, importacao.TotalAlertas);

@@ -13,7 +13,26 @@ public sealed class MotorFalso : IClienteMotor
 
     public void Falhar(Exception erro) => _comportamento = () => throw erro;
 
-    public void Restaurar() => _comportamento = RespostaPadrao;
+    public void Restaurar()
+    {
+        _comportamento = RespostaPadrao;
+        Categorizar = NenhumaSugestao;
+        PedidosDeCategorias.Clear();
+    }
+
+    /// <summary>O que o motor falso responde em /categorizar.</summary>
+    public Func<PedidoDeCategorias, IReadOnlyList<SugestaoDoMotor>> Categorizar { get; set; } = NenhumaSugestao;
+
+    public List<PedidoDeCategorias> PedidosDeCategorias { get; } = [];
+
+    private static IReadOnlyList<SugestaoDoMotor> NenhumaSugestao(PedidoDeCategorias pedido) => [];
+
+    public Task<IReadOnlyList<SugestaoDoMotor>> CategorizarAsync(
+        PedidoDeCategorias pedido, CancellationToken cancelamento)
+    {
+        PedidosDeCategorias.Add(pedido);
+        return Task.FromResult(Categorizar(pedido));
+    }
 
     public Task<RespostaMotor> ConciliarAsync(
         ArquivoEnviado extrato, ArquivoEnviado lancamentos, ParametrosConciliacao parametros, CancellationToken cancelamento)

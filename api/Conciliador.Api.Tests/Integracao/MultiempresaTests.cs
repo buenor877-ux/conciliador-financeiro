@@ -89,6 +89,8 @@ public partial class MultiempresaTests(FabricaDaApi fabrica)
             ["contaId"] = alheia.Conta,
             ["id"] = alheia.Importacao,
             ["conciliacaoId"] = alheia.Par,
+            ["movimentoId"] = Guid.NewGuid(),
+            ["regraId"] = Guid.NewGuid(),
             ["usuarioId"] = intruso.Id,
         };
         var rotas = RotasComEmpresa();

@@ -118,6 +118,29 @@ public sealed record Alerta(
     string Descricao,
     bool Resolvido);
 
+public sealed record Categoria(Guid Id, string Nome);
+
+public sealed record Regra(Guid Id, string Texto, Guid CategoriaId, string Categoria);
+
+public enum OrigemCategoria
+{
+    Manual,
+    Regra,
+    Sugestao,
+}
+
+public sealed record MovimentoCategorizado(
+    Guid MovimentoId,
+    DateOnly Data,
+    decimal Valor,
+    string Descricao,
+    Guid? CategoriaId,
+    string? Categoria,
+    OrigemCategoria? Origem,
+    decimal? Confianca);
+
+public sealed record ResultadoDaCategorizacao(int PorRegra, int Sugeridas, bool SugestoesIndisponiveis);
+
 /// <summary>Arquivo escolhido na tela para enviar à API.</summary>
 public sealed record ArquivoParaEnvio(string Nome, Stream Conteudo);
 

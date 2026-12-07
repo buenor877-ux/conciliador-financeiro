@@ -47,6 +47,7 @@ builder.Services.AddHttpClient<IClienteMotor, ClienteMotor>(cliente =>
     cliente.Timeout = TimeSpan.FromMinutes(2);
 });
 builder.Services.AddScoped<ServicoDeImportacao>();
+builder.Services.AddScoped<ServicoDeCategorizacao>();
 builder.Services.AddSingleton(TimeProvider.System);
 
 // Fila das importações grandes (RabbitMQ, ADR 0023) e tarefas agendadas (Hangfire, ADR 0024).

@@ -1,0 +1,146 @@
+@* Aba "Categorias" do painel: a categoria de cada linha do extrato (RF09 e RF10).
+   Só carrega quando a aba é aberta: num extrato grande são milhares de linhas. *@
+@inherits PaginaComApi
+
+<section class="cartao" id="secao-categorias">
+    <Mensagens Erro="@Erro" Aviso="@Aviso" />
+
+    @if (_linhas is null)
+    {
+        <p class="vazio">Carregando…</p>
+    }
+    else
+    {
+        <p class="discreto">
+            @_linhas.Count(l => l.CategoriaId is not null) de @_linhas.Count linhas do extrato com categoria.
+            Quando você escolhe uma, o sistema aprende e sugere a mesma para as linhas parecidas.
+        </p>
+        <div class="linha-formulario">
+            <label>
+                Mostrar
+                <select id="filtro-categorias" @onchange="Filtrar">
+                    <option value="">Todas as linhas</option>
+                    <option value="@SemCategoria">Sem categoria</option>
+                    <option value="@Sugeridas">Só as sugeridas</option>
+                </select>
+            </label>
+            @if (Sessao.PodeEditar)
+            {
+                <button type="button" class="botao" id="categorizar" disabled="@Ocupado" @onclick="Reaplicar">Aplicar regras e sugestões</button>
+            }
+        </div>
+        <table class="tabela">
+            <thead>
+                <tr><th>Extrato</th><th class="numero">Valor</th><th>Categoria</th><th>Origem</th></tr>
+            </thead>
+            <tbody>
+                @foreach (var linha in Filtradas.Take(_limite))
+                {
+                    <tr @key="(linha.MovimentoId, _versao)" id="@($"linha-{linha.MovimentoId}")">
+                        <td>@Formato.Data(linha.Data) · @linha.Descricao</td>
+                        <td class="numero">@Formato.Dinheiro(linha.Valor)</td>
+                        <td>
+                            @if (Sessao.PodeEditar)
+                            {
+                                <select aria-label="Categoria" disabled="@Ocupado" @onchange="e => Escolher(linha, e.Value?.ToString())">
+                                    <option value="" selected="@(linha.CategoriaId is null)">— sem categoria —</option>
+                                    @foreach (var categoria in _categorias)
+                                    {
+                                        <option value="@categoria.Id" selected="@(linha.CategoriaId == categoria.Id)">@categoria.Nome</option>
+                                    }
+                                </select>
+                            }
+                            else
+                            {
+                                @(linha.Categoria ?? "—")
+                            }
+                        </td>
+                        <td class="acoes">
+                            @switch (linha.Origem)
+                            {
+                                case OrigemCategoria.Manual:
+                                    <span class="selo manual">à mão</span>
+                                    break;
+                                case OrigemCategoria.Regra:
+                                    <span class="selo exato">regra</span>
+                                    break;
+                                case OrigemCategoria.Sugestao:
+                                    <span class="selo provavel">sugerida @linha.Confianca?.ToString("0")%</span>
+                                    @if (Sessao.PodeEditar)
+                                    {
+                                        <button type="button" class="botao pequeno" disabled="@Ocupado"
+                                                @onclick="() => Escolher(linha, linha.CategoriaId.ToString())">Confirmar</button>
+                                    }
+                                    break;
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+        <MostrarMais Total="Filtradas.Count" Mostrando="_limite" AoClicar="() => _limite += MostrarMais.Pagina" />
+    }
+</section>
+
+@code {
+    private const string SemCategoria = "sem";
+    private const string Sugeridas = "sugeridas";
+
+    [Parameter, EditorRequired] public Guid EmpresaId { get; set; }
+    [Parameter, EditorRequired] public Guid ImportacaoId { get; set; }
+
+    private List<MovimentoCategorizado>? _linhas;
+    private List<Categoria> _categorias = [];
+    private string _filtro = string.Empty;
+    private int _limite = MostrarMais.Pagina;
+
+    // Muda a cada leitura: obriga a lista suspensa a mostrar o que está gravado.
+    private int _versao;
+
+    private List<MovimentoCategorizado> Filtradas => _filtro switch
+    {
+        SemCategoria => [.. _linhas!.Where(l => l.CategoriaId is null)],
+        Sugeridas => [.. _linhas!.Where(l => l.Origem == OrigemCategoria.Sugestao)],
+        _ => _linhas!,
+    };
+
+    protected override Task OnInitializedAsync() => Tentar(async () =>
+    {
+        _categorias = [.. await Api.CategoriasAsync(EmpresaId)];
+        await Ler();
+    });
+
+    private async Task Ler()
+    {
+        _linhas = [.. await Api.MovimentosAsync(EmpresaId, ImportacaoId)];
+        _versao++;
+    }
+
+    private void Filtrar(ChangeEventArgs e)
+    {
+        _filtro = e.Value?.ToString() ?? string.Empty;
+        _limite = MostrarMais.Pagina;
+    }
+
+    private Task Escolher(MovimentoCategorizado linha, string? valor) => Mudar(
+        "Categoria salva.",
+        () => Guid.TryParse(valor, out var categoria)
+            ? Api.DefinirCategoriaAsync(EmpresaId, ImportacaoId, linha.MovimentoId, categoria)
+            : Api.LimparCategoriaAsync(EmpresaId, ImportacaoId, linha.MovimentoId));
+
+    private Task Reaplicar() => Mudar("Pronto.", () => Api.CategorizarAsync(EmpresaId, ImportacaoId));
+
+    private async Task Mudar(string aviso, Func<Task<ResultadoDaCategorizacao>> acao)
+    {
+        ResultadoDaCategorizacao? resultado = null;
+        if (await Tentar(async () =>
+            {
+                resultado = await acao();
+                await Ler();
+            }))
+        {
+            Aviso = $"{aviso} Agora são {resultado!.PorRegra} por regra e {resultado.Sugeridas} sugeridas."
+                    + (resultado.SugestoesIndisponiveis ? " O motor está fora do ar: só as regras foram aplicadas." : "");
+        }
+    }
+}

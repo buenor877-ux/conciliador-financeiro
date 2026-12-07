@@ -33,6 +33,8 @@ public sealed class EmpresasController(
 
         var empresa = new Empresa { Nome = pedido.Nome.Trim(), Cnpj = cnpj, CriadaEm = relogio.Agora() };
         banco.Empresas.Add(empresa);
+        banco.Categorias.AddRange(Categoria.Padrao.Select(
+            nome => new Categoria { EmpresaId = empresa.Id, Nome = nome, CriadaEm = empresa.CriadaEm }));
         auditor.Registrar(AcoesDeAuditoria.EmpresaCriada, empresa.Id, empresa.Id);
         await banco.SaveChangesAsync(cancelamento);
         return CreatedAtAction(nameof(Obter), new { empresaId = empresa.Id }, EmpresaResposta.De(empresa));

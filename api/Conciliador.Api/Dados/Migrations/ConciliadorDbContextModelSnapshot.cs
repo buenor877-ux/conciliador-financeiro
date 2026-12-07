@@ -118,6 +118,81 @@ namespace Conciliador.Api.Dados.Migrations
                     b.ToTable("alertas", (string)null);
                 });
 
+            modelBuilder.Entity("Conciliador.Api.Dominio.Categoria", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("CriadaEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("criada_em");
+
+                    b.Property<Guid>("EmpresaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("empresa_id");
+
+                    b.Property<string>("Nome")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)")
+                        .HasColumnName("nome");
+
+                    b.HasKey("Id")
+                        .HasName("pk_categorias");
+
+                    b.HasIndex("EmpresaId", "Nome")
+                        .IsUnique()
+                        .HasDatabaseName("ix_categorias_empresa_id_nome");
+
+                    b.ToTable("categorias", (string)null);
+                });
+
+            modelBuilder.Entity("Conciliador.Api.Dominio.Categorizacao", b =>
+                {
+                    b.Property<Guid>("MovimentoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("movimento_id");
+
+                    b.Property<Guid>("CategoriaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("categoria_id");
+
+                    b.Property<decimal?>("Confianca")
+                        .HasPrecision(5, 1)
+                        .HasColumnType("numeric(5,1)")
+                        .HasColumnName("confianca");
+
+                    b.Property<Guid>("EmpresaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("empresa_id");
+
+                    b.Property<Guid>("ImportacaoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("importacao_id");
+
+                    b.Property<string>("Origem")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("origem");
+
+                    b.HasKey("MovimentoId")
+                        .HasName("pk_categorizacoes");
+
+                    b.HasIndex("CategoriaId")
+                        .HasDatabaseName("ix_categorizacoes_categoria_id");
+
+                    b.HasIndex("ImportacaoId")
+                        .HasDatabaseName("ix_categorizacoes_importacao_id");
+
+                    b.HasIndex("EmpresaId", "Origem")
+                        .HasDatabaseName("ix_categorizacoes_empresa_id_origem");
+
+                    b.ToTable("categorizacoes", (string)null);
+                });
+
             modelBuilder.Entity("Conciliador.Api.Dominio.Conciliacao", b =>
                 {
                     b.Property<Guid>("Id")
@@ -533,6 +608,44 @@ namespace Conciliador.Api.Dados.Migrations
                     b.ToTable("auditoria", (string)null);
                 });
 
+            modelBuilder.Entity("Conciliador.Api.Dominio.RegraDeCategoria", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("CategoriaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("categoria_id");
+
+                    b.Property<DateTimeOffset>("CriadaEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("criada_em");
+
+                    b.Property<Guid>("EmpresaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("empresa_id");
+
+                    b.Property<string>("Texto")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("texto");
+
+                    b.HasKey("Id")
+                        .HasName("pk_regras_categoria");
+
+                    b.HasIndex("CategoriaId")
+                        .HasDatabaseName("ix_regras_categoria_categoria_id");
+
+                    b.HasIndex("EmpresaId", "Texto")
+                        .IsUnique()
+                        .HasDatabaseName("ix_regras_categoria_empresa_id_texto");
+
+                    b.ToTable("regras_categoria", (string)null);
+                });
+
             modelBuilder.Entity("Conciliador.Api.Dominio.RelatorioDiario", b =>
                 {
                     b.Property<Guid>("Id")
@@ -881,6 +994,47 @@ namespace Conciliador.Api.Dados.Migrations
                         .HasConstraintName("fk_alertas_movimentos_movimento_id");
                 });
 
+            modelBuilder.Entity("Conciliador.Api.Dominio.Categoria", b =>
+                {
+                    b.HasOne("Conciliador.Api.Dominio.Empresa", null)
+                        .WithMany()
+                        .HasForeignKey("EmpresaId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_categorias_empresas_empresa_id");
+                });
+
+            modelBuilder.Entity("Conciliador.Api.Dominio.Categorizacao", b =>
+                {
+                    b.HasOne("Conciliador.Api.Dominio.Categoria", null)
+                        .WithMany()
+                        .HasForeignKey("CategoriaId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_categorizacoes_categorias_categoria_id");
+
+                    b.HasOne("Conciliador.Api.Dominio.Empresa", null)
+                        .WithMany()
+                        .HasForeignKey("EmpresaId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_categorizacoes_empresas_empresa_id");
+
+                    b.HasOne("Conciliador.Api.Dominio.Importacao", null)
+                        .WithMany()
+                        .HasForeignKey("ImportacaoId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_categorizacoes_importacoes_importacao_id");
+
+                    b.HasOne("Conciliador.Api.Dominio.Movimento", null)
+                        .WithOne()
+                        .HasForeignKey("Conciliador.Api.Dominio.Categorizacao", "MovimentoId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_categorizacoes_movimentos_movimento_id");
+                });
+
             modelBuilder.Entity("Conciliador.Api.Dominio.Conciliacao", b =>
                 {
                     b.HasOne("Conciliador.Api.Dominio.Empresa", null)
@@ -979,6 +1133,23 @@ namespace Conciliador.Api.Dados.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_movimentos_importacoes_importacao_id");
+                });
+
+            modelBuilder.Entity("Conciliador.Api.Dominio.RegraDeCategoria", b =>
+                {
+                    b.HasOne("Conciliador.Api.Dominio.Categoria", null)
+                        .WithMany()
+                        .HasForeignKey("CategoriaId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_regras_categoria_categorias_categoria_id");
+
+                    b.HasOne("Conciliador.Api.Dominio.Empresa", null)
+                        .WithMany()
+                        .HasForeignKey("EmpresaId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_regras_categoria_empresas_empresa_id");
                 });
 
             modelBuilder.Entity("Conciliador.Api.Dominio.RelatorioDiario", b =>

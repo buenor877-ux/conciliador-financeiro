@@ -78,8 +78,9 @@ Cada marco é entregue em uma branch com pull request, passa no CI e no SonarClo
 **Pronto quando:** um extrato de 50 mil linhas não trava a tela.
 
 ## Marco 7. Regras inteligentes
-- [ ] Cadastro de regras (RF09)
-- [ ] Modelo scikit-learn que aprende a categoria com as correções (RF10)
+- [x] Cadastro de regras (RF09)
+- [x] Modelo scikit-learn que aprende a categoria com as correções (RF10)
+- [x] Extra: categorias por empresa, filtro "sem categoria" e "sugeridas" (ADR 0025)
 
 **Pronto quando:** depois de corrigir a categoria de um tipo de lançamento, o sistema passa a sugerir sozinho.
 

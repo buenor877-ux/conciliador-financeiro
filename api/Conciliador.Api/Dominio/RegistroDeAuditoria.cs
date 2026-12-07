@@ -36,4 +36,8 @@ public static class AcoesDeAuditoria
     public const string ConciliacaoDesfeita = "conciliacao.desfeita";
     public const string ConciliacaoManual = "conciliacao.manual";
     public const string SenhaTrocada = "senha.trocada";
+    public const string CategoriaCriada = "categoria.criada";
+    public const string CategoriaCorrigida = "categoria.corrigida";
+    public const string RegraCriada = "regra.criada";
+    public const string RegraRemovida = "regra.removida";
 }

@@ -174,6 +174,68 @@ public sealed class ApiFalsa : IClienteDaApi
         });
     }
 
+    public static readonly Guid CategoriaTarifas = Guid.Parse("01900000-0000-7000-8000-0000000000d1");
+    public static readonly Guid CategoriaOutras = Guid.Parse("01900000-0000-7000-8000-0000000000d2");
+
+    public List<Categoria> Categorias { get; } = [new(CategoriaOutras, "Outras"), new(CategoriaTarifas, "Tarifas bancárias")];
+
+    public List<Regra> Regras { get; } = [];
+
+    public List<MovimentoCategorizado> Movimentos { get; } =
+    [
+        new(MovimentoTarifa, Dia, -49.90m, "TARIFA PACOTE", null, null, null, null),
+        new(MovimentoJuros, Dia, -105.30m, "PAGTO BOLETO ENERGIA", CategoriaOutras, "Outras", OrigemCategoria.Sugestao, 82.4m),
+    ];
+
+    public ResultadoDaCategorizacao Resultado { get; set; } = new(0, 1, false);
+
+    public async Task<IReadOnlyList<Categoria>> CategoriasAsync(Guid empresaId, CancellationToken cancelamento = default) =>
+        await Responder("categorias", Categorias.ToList());
+
+    public Task<Categoria> CriarCategoriaAsync(Guid empresaId, string nome, CancellationToken cancelamento = default)
+    {
+        var categoria = new Categoria(Guid.NewGuid(), nome);
+        return Responder($"criar categoria {nome}", categoria, () => Categorias.Add(categoria));
+    }
+
+    public async Task<IReadOnlyList<Regra>> RegrasAsync(Guid empresaId, CancellationToken cancelamento = default) =>
+        await Responder("regras", Regras.ToList());
+
+    public Task<Regra> CriarRegraAsync(Guid empresaId, string texto, Guid categoriaId, CancellationToken cancelamento = default)
+    {
+        var regra = new Regra(Guid.NewGuid(), texto, categoriaId, Categorias.Single(c => c.Id == categoriaId).Nome);
+        return Responder($"criar regra {texto} {categoriaId}", regra, () => Regras.Add(regra));
+    }
+
+    public Task RemoverRegraAsync(Guid empresaId, Guid regraId, CancellationToken cancelamento = default) =>
+        Responder($"remover regra {regraId}", true, () => Regras.RemoveAll(r => r.Id == regraId));
+
+    public async Task<IReadOnlyList<MovimentoCategorizado>> MovimentosAsync(
+        Guid empresaId, Guid importacaoId, CancellationToken cancelamento = default) =>
+        await Responder("movimentos", Movimentos.ToList());
+
+    public Task<ResultadoDaCategorizacao> CategorizarAsync(
+        Guid empresaId, Guid importacaoId, CancellationToken cancelamento = default) =>
+        Responder("categorizar", Resultado);
+
+    public Task<ResultadoDaCategorizacao> DefinirCategoriaAsync(
+        Guid empresaId, Guid importacaoId, Guid movimentoId, Guid categoriaId, CancellationToken cancelamento = default) =>
+        Responder($"categoria {movimentoId} {categoriaId}", Resultado, () =>
+        {
+            var indice = Movimentos.FindIndex(m => m.MovimentoId == movimentoId);
+            Movimentos[indice] = Movimentos[indice] with
+            {
+                CategoriaId = categoriaId,
+                Categoria = Categorias.Single(c => c.Id == categoriaId).Nome,
+                Origem = OrigemCategoria.Manual,
+                Confianca = null,
+            };
+        });
+
+    public Task<ResultadoDaCategorizacao> LimparCategoriaAsync(
+        Guid empresaId, Guid importacaoId, Guid movimentoId, CancellationToken cancelamento = default) =>
+        Responder($"limpar categoria {movimentoId}", Resultado);
+
     private void Anotar(string chamada) => Chamadas.Add(chamada);
 
     private Task<T> Responder<T>(string chamada, T resposta, Action? efeito = null)
