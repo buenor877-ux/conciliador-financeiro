@@ -9,8 +9,9 @@ SELECT 'CREATE ROLE metabase_app LOGIN'
 WHERE NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'metabase_app') \gexec
 SELECT 'CREATE ROLE metabase_leitura LOGIN'
 WHERE NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'metabase_leitura') \gexec
-ALTER ROLE metabase_app PASSWORD :'senha_app';
-ALTER ROLE metabase_leitura PASSWORD :'senha_leitura';
+-- O format com %L põe o valor entre aspas com segurança. As senhas vêm do .env, nunca do código.
+SELECT format('ALTER ROLE metabase_app PASSWORD %L', :'senha_app') \gexec
+SELECT format('ALTER ROLE metabase_leitura PASSWORD %L', :'senha_leitura') \gexec
 
 SELECT 'CREATE DATABASE metabase OWNER metabase_app'
 WHERE NOT EXISTS (SELECT 1 FROM pg_database WHERE datname = 'metabase') \gexec
