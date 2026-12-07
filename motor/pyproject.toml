@@ -10,11 +10,18 @@ dependencies = [
     "openpyxl>=3.1.5",
     "pika>=1.5.1",
     "polars>=2.2.0",
+    "privaia[nomes]",
+    "pt-core-news-sm",
     "python-multipart>=0.0.34",
     "rapidfuzz>=3.14.7",
     "scikit-learn>=1.7.2",
     "uvicorn[standard]>=0.30",
 ]
+
+# PrivaIA: o pacote fica em vendor/ (ADR 0028). O modelo de português vem do GitHub do spaCy.
+[tool.uv.sources]
+privaia = { path = "vendor/privaia-2.0.0-py3-none-any.whl" }
+pt-core-news-sm = { url = "https://github.com/explosion/spacy-models/releases/download/pt_core_news_sm-3.8.0/pt_core_news_sm-3.8.0-py3-none-any.whl" }
 
 [dependency-groups]
 dev = [

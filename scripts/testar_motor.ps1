@@ -16,5 +16,6 @@ uv run --no-sync pytest --cov=motor --cov-report=term
 
 docker run --rm `
     -v "${raiz}/motor:/src:ro" `
+    -v "${raiz}/dados_exemplo:/work/dados_exemplo:ro" `
     -v conciliador-uv:/root/.cache/uv `
     ghcr.io/astral-sh/uv:python3.14-trixie-slim sh -c $comandos

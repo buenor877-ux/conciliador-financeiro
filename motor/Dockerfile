@@ -12,6 +12,7 @@ WORKDIR /app
 
 # 1º as dependências (camada reaproveitada enquanto o uv.lock não muda), depois o código.
 COPY pyproject.toml uv.lock README.md ./
+COPY vendor ./vendor
 RUN uv sync --locked --no-dev --no-build --no-install-project
 COPY src ./src
 RUN uv sync --locked --no-dev --no-build

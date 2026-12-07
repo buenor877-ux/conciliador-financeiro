@@ -31,6 +31,7 @@ Um **ADR** (Architecture Decision Record) registra **uma decisão**: o contexto,
 | [0025](0025-categorias-regras-e-vizinho.md) | Categorias: regras primeiro, depois aprender com as correções |
 | [0026](0026-paineis-metabase-embutido.md) | Painéis do Metabase dentro da tela, com link assinado por empresa |
 | [0027](0027-fechamento-excel-e-pdf.md) | Fechamento do mês: Excel no motor, PDF na API |
+| [0028](0028-privaia-dentro-do-motor.md) | Como o PrivaIA entra no motor |
 
 ## Como escrever um novo ADR
 Copie um existente, use o próximo número e preencha: **Contexto**, **Decisão**, **Alternativas consideradas**, **Consequências**. Uma decisão nunca é apagada: se mudar, cria-se um ADR novo que **substitui** o antigo.
