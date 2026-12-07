@@ -23,6 +23,8 @@ Um **ADR** (Architecture Decision Record) registra **uma decisão**: o contexto,
 | [0017](0017-uv.md) | uv para gerenciar o Python |
 | [0018](0018-modelo-do-banco.md) | Modelo do banco: Guid v7, snake_case e regras garantidas por índice |
 | [0019](0019-api-e-motor-no-docker.md) | API e motor rodando no Docker já no Marco 3 |
+| [0020](0020-perfis-e-acesso-por-empresa.md) | Perfis, acesso por empresa (404 para quem é de fora) e JWT HS256 |
+| [0021](0021-auditoria-somente-inclusao.md) | Auditoria explícita, na mesma transação e somente inclusão |
 
 ## Como escrever um novo ADR
 Copie um existente, use o próximo número e preencha: **Contexto**, **Decisão**, **Alternativas consideradas**, **Consequências**. Uma decisão nunca é apagada: se mudar, cria-se um ADR novo que **substitui** o antigo.

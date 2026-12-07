@@ -1,4 +1,5 @@
 using Conciliador.Api.Contratos;
+using Conciliador.Api.Dominio;
 using FluentValidation;
 
 namespace Conciliador.Api.Validacao;
@@ -50,4 +51,27 @@ public sealed class NovaImportacaoValidador : AbstractValidator<NovaImportacao>
 
     private static bool TamanhoAceito(IFormFile? arquivo) =>
         arquivo is null || arquivo.Length is > 0 and <= TamanhoMaximo;
+}
+
+public sealed class PedidoLoginValidador : AbstractValidator<PedidoLogin>
+{
+    public PedidoLoginValidador()
+    {
+        RuleFor(x => x.Email).NotEmpty().MaximumLength(256);
+        RuleFor(x => x.Senha).NotEmpty().MaximumLength(200);
+    }
+}
+
+public sealed class NovoUsuarioValidador : AbstractValidator<NovoUsuario>
+{
+    public NovoUsuarioValidador()
+    {
+        RuleFor(x => x.Nome).NotEmpty().MaximumLength(150);
+        RuleFor(x => x.Email).NotEmpty().EmailAddress().MaximumLength(256);
+
+        // As regras de força da senha ficam no Identity (ConfiguracaoDeSeguranca); aqui só o básico.
+        RuleFor(x => x.Senha).NotEmpty().MaximumLength(200);
+        RuleFor(x => x.Perfil).Must(p => Perfis.Todos.Contains(p))
+            .WithMessage($"Perfil deve ser {string.Join(", ", Perfis.Todos)}.");
+    }
 }

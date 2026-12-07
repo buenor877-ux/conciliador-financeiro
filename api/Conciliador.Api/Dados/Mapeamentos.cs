@@ -1,4 +1,5 @@
 using Conciliador.Api.Dominio;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -107,5 +108,74 @@ internal sealed class AlertaMapeamento : IEntityTypeConfiguration<Alerta>
             .HasForeignKey(x => x.ImportacaoId).OnDelete(DeleteBehavior.Cascade);
         e.HasOne<Movimento>().WithMany().HasForeignKey(x => x.MovimentoId).OnDelete(DeleteBehavior.Cascade);
         e.HasOne<Lancamento>().WithMany().HasForeignKey(x => x.LancamentoId).OnDelete(DeleteBehavior.Cascade);
+    }
+}
+
+// ---------- Segurança (Marco 4) ----------
+// As tabelas do Identity ganham nomes em português; o resto (colunas, índices) é o padrão dele.
+
+internal sealed class UsuarioMapeamento : IEntityTypeConfiguration<Usuario>
+{
+    public void Configure(EntityTypeBuilder<Usuario> e)
+    {
+        e.ToTable("usuarios");
+        e.Property(x => x.Nome).HasMaxLength(150);
+    }
+}
+
+internal sealed class PerfilMapeamento : IEntityTypeConfiguration<IdentityRole<Guid>>
+{
+    public void Configure(EntityTypeBuilder<IdentityRole<Guid>> e) => e.ToTable("perfis");
+}
+
+internal sealed class UsuarioPerfilMapeamento : IEntityTypeConfiguration<IdentityUserRole<Guid>>
+{
+    public void Configure(EntityTypeBuilder<IdentityUserRole<Guid>> e) => e.ToTable("usuarios_perfis");
+}
+
+internal sealed class UsuarioClaimMapeamento : IEntityTypeConfiguration<IdentityUserClaim<Guid>>
+{
+    public void Configure(EntityTypeBuilder<IdentityUserClaim<Guid>> e) => e.ToTable("usuarios_claims");
+}
+
+internal sealed class UsuarioLoginMapeamento : IEntityTypeConfiguration<IdentityUserLogin<Guid>>
+{
+    public void Configure(EntityTypeBuilder<IdentityUserLogin<Guid>> e) => e.ToTable("usuarios_logins");
+}
+
+internal sealed class UsuarioTokenMapeamento : IEntityTypeConfiguration<IdentityUserToken<Guid>>
+{
+    public void Configure(EntityTypeBuilder<IdentityUserToken<Guid>> e) => e.ToTable("usuarios_tokens");
+}
+
+internal sealed class PerfilClaimMapeamento : IEntityTypeConfiguration<IdentityRoleClaim<Guid>>
+{
+    public void Configure(EntityTypeBuilder<IdentityRoleClaim<Guid>> e) => e.ToTable("perfis_claims");
+}
+
+internal sealed class AcessoEmpresaMapeamento : IEntityTypeConfiguration<AcessoEmpresa>
+{
+    public void Configure(EntityTypeBuilder<AcessoEmpresa> e)
+    {
+        e.ToTable("acessos_empresas");
+        e.HasKey(x => new { x.UsuarioId, x.EmpresaId });
+        e.HasOne<Usuario>().WithMany().HasForeignKey(x => x.UsuarioId).OnDelete(DeleteBehavior.Cascade);
+        e.HasOne<Empresa>().WithMany().HasForeignKey(x => x.EmpresaId).OnDelete(DeleteBehavior.Cascade);
+        e.HasIndex(x => x.EmpresaId);
+    }
+}
+
+internal sealed class RegistroDeAuditoriaMapeamento : IEntityTypeConfiguration<RegistroDeAuditoria>
+{
+    public void Configure(EntityTypeBuilder<RegistroDeAuditoria> e)
+    {
+        // Sem chave estrangeira: o registro sobrevive se o usuário ou a empresa forem apagados.
+        e.ToTable("auditoria");
+        e.Property(x => x.UsuarioEmail).HasMaxLength(256);
+        e.Property(x => x.Acao).HasMaxLength(40);
+        e.Property(x => x.Detalhes).HasMaxLength(500);
+        e.Property(x => x.Ip).HasMaxLength(45);
+        e.HasIndex(x => x.Quando);
+        e.HasIndex(x => new { x.EmpresaId, x.Quando });
     }
 }

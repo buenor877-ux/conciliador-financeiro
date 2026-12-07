@@ -46,6 +46,13 @@ services:
       ASPNETCORE_ENVIRONMENT: Development
       ConnectionStrings__Conciliador: "Host=postgres;Port=5432;Database=${POSTGRES_DB};Username=${POSTGRES_USER};Password=${POSTGRES_PASSWORD}"
       Motor__Url: http://motor:8000/
+      # Segredo que assina os tokens de login (JWT). Sem ele a API não sobe.
+      Jwt__Chave: ${JWT_CHAVE:?defina JWT_CHAVE no .env (pelo menos 32 caracteres)}
+      # Primeiro Administrador: criado só se o banco não tiver nenhum usuário.
+      # Depois do primeiro login, pode apagar ADMIN_SENHA do .env.
+      Seguranca__AdminInicial__Email: ${ADMIN_EMAIL:-}
+      Seguranca__AdminInicial__Senha: ${ADMIN_SENHA:-}
+      Seguranca__AdminInicial__Nome: ${ADMIN_NOME:-Administrador}
     ports:
       - "5100:5100"
     depends_on:

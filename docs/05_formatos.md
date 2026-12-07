@@ -70,25 +70,38 @@ Erros: `422` arquivo ou parâmetro inválido; `413` arquivo maior que 10 MB.
 
 Documentação interativa em **http://localhost:5100/scalar** (com `docker compose up -d --build`).
 
-| Método | Rota | O que faz |
-|---|---|---|
-| POST | `/empresas` | cadastra empresa (`nome`, `cnpj` com ou sem pontuação) |
-| GET | `/empresas`, `/empresas/{id}` | lista / busca |
-| POST | `/empresas/{empresaId}/contas` | cadastra conta (`banco` 3 dígitos, `agencia`, `numero`, `apelido`) |
-| GET | `/empresas/{empresaId}/contas` | lista as contas |
-| POST | `/empresas/{empresaId}/contas/{contaId}/importacoes` | envia `Extrato` e `Lancamentos` (multipart) e concilia |
-| GET | `/empresas/{empresaId}/importacoes` | lista as importações |
-| GET | `.../importacoes/{id}` | resumo |
-| GET | `.../importacoes/{id}/conciliacoes` | pares exatos e prováveis |
-| GET | `.../importacoes/{id}/pendencias` | linhas sem par |
-| GET | `.../importacoes/{id}/alertas` | alertas |
+**Login:** `POST /auth/login` devolve um token. As outras rotas pedem o cabeçalho `Authorization: Bearer <token>`.
+Perfis: **Adm** = Administrador, **Ana** = Analista, **Lei** = Leitor. "Suas empresas" = empresas a que o usuário tem acesso (o Administrador tem todas).
+
+| Método | Rota | O que faz | Quem pode |
+|---|---|---|---|
+| POST | `/auth/login` | entra com `email` e `senha`; devolve `token`, `expiraEm`, `perfil`, `nome` | qualquer um |
+| GET | `/auth/eu` | dados do usuário logado e as empresas que ele vê | logado |
+| POST | `/usuarios` | cria usuário (`nome`, `email`, `senha`, `perfil`) | Adm |
+| GET | `/usuarios` | lista usuários, perfil e empresas de cada um | Adm |
+| PUT | `/usuarios/{usuarioId}/empresas/{empresaId}` | dá acesso à empresa | Adm |
+| DELETE | `/usuarios/{usuarioId}/empresas/{empresaId}` | tira o acesso (vale na hora) | Adm |
+| GET | `/auditoria?empresa=&acao=&limite=100` | trilha de auditoria, do mais novo ao mais antigo | Adm |
+| POST | `/empresas` | cadastra empresa (`nome`, `cnpj` com ou sem pontuação) | Adm |
+| GET | `/empresas`, `/empresas/{empresaId}` | lista / busca | suas empresas |
+| POST | `/empresas/{empresaId}/contas` | cadastra conta (`banco` 3 dígitos, `agencia`, `numero`, `apelido`) | Adm, Ana |
+| GET | `/empresas/{empresaId}/contas` | lista as contas | suas empresas |
+| POST | `/empresas/{empresaId}/contas/{contaId}/importacoes` | envia `Extrato` e `Lancamentos` (multipart) e concilia | Adm, Ana |
+| GET | `/empresas/{empresaId}/importacoes` | lista as importações | suas empresas |
+| GET | `.../importacoes/{id}` | resumo | suas empresas |
+| GET | `.../importacoes/{id}/conciliacoes` | pares exatos e prováveis | suas empresas |
+| GET | `.../importacoes/{id}/pendencias` | linhas sem par | suas empresas |
+| GET | `.../importacoes/{id}/alertas` | alertas | suas empresas |
+| GET | `/saude` | a API está no ar? | qualquer um |
 
 Respostas de erro no padrão **ProblemDetails** (RFC 9457):
 
 | Código | Quando |
 |---|---|
-| 400 | dado inválido (CNPJ, extensão do arquivo, parâmetro fora da faixa); lista os campos com erro |
-| 404 | empresa, conta ou importação não existe (ou é de outra empresa) |
-| 409 | CNPJ ou conta repetidos; extrato já importado nesta conta |
+| 400 | dado inválido (CNPJ, extensão do arquivo, parâmetro fora da faixa, senha fraca); lista os campos com erro |
+| 401 | sem token, token vencido ou adulterado; login errado (mensagem sempre igual) |
+| 403 | o perfil não permite a ação (ex.: Leitor tentando gravar) |
+| 404 | empresa, conta ou importação não existe, **ou o usuário não tem acesso à empresa** |
+| 409 | CNPJ, conta ou e-mail repetidos; extrato já importado nesta conta |
 | 422 | o motor recusou o arquivo (ex.: OFX sem transações) |
 | 503 | o motor está fora do ar |

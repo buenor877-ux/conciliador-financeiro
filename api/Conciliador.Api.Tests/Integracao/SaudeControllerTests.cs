@@ -30,5 +30,6 @@ public class SaudeControllerTests(FabricaDaApi fabrica)
         var openapi = await _cliente.GetStringAsync("/openapi/v1.json");
         Assert.Contains("Conciliador Financeiro", openapi);
         Assert.Contains("/empresas/{empresaId}/contas/{contaId}/importacoes", openapi);
+        Assert.Contains("\"bearer\"", openapi);
     }
 }

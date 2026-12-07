@@ -1,13 +1,17 @@
 using Conciliador.Api.Dominio;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 
 namespace Conciliador.Api.Dados;
 
 /// <summary>
 /// Porta de entrada do EF Core para o banco. Cada DbSet vira uma tabela.
+/// Herda do IdentityDbContext, que traz as tabelas de usuários e perfis do ASP.NET Identity.
 /// Os detalhes de cada tabela (tamanhos, índices, chaves) estão em Mapeamentos.cs.
 /// </summary>
-public class ConciliadorDbContext(DbContextOptions<ConciliadorDbContext> options) : DbContext(options)
+public class ConciliadorDbContext(DbContextOptions<ConciliadorDbContext> options)
+    : IdentityDbContext<Usuario, IdentityRole<Guid>, Guid>(options)
 {
     public DbSet<Empresa> Empresas => Set<Empresa>();
     public DbSet<ContaBancaria> ContasBancarias => Set<ContaBancaria>();
@@ -16,6 +20,8 @@ public class ConciliadorDbContext(DbContextOptions<ConciliadorDbContext> options
     public DbSet<Lancamento> Lancamentos => Set<Lancamento>();
     public DbSet<Conciliacao> Conciliacoes => Set<Conciliacao>();
     public DbSet<Alerta> Alertas => Set<Alerta>();
+    public DbSet<AcessoEmpresa> AcessosEmpresas => Set<AcessoEmpresa>();
+    public DbSet<RegistroDeAuditoria> Auditoria => Set<RegistroDeAuditoria>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {
@@ -28,6 +34,10 @@ public class ConciliadorDbContext(DbContextOptions<ConciliadorDbContext> options
         configurationBuilder.Properties<TipoAlerta>().HaveConversion<string>().HaveMaxLength(20);
     }
 
-    protected override void OnModelCreating(ModelBuilder modelBuilder) =>
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        // Primeiro o Identity monta as tabelas dele; depois os nossos mapeamentos ajustam nomes e regras.
+        base.OnModelCreating(modelBuilder);
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(ConciliadorDbContext).Assembly);
+    }
 }

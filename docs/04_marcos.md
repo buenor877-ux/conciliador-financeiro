@@ -51,11 +51,12 @@ Cada marco é entregue em uma branch com pull request, passa no CI e no SonarClo
 **Pronto quando:** pelo Scalar dá para criar uma empresa, importar arquivos e ver o resultado salvo no banco.
 
 ## Marco 4. Segurança
-- [ ] ASP.NET Identity: cadastro e login
-- [ ] JWT com prazo de validade
-- [ ] Perfis: Administrador, Analista, Leitor
-- [ ] Filtro multiempresa (RNF02)
-- [ ] Tabela de auditoria
+- [x] ASP.NET Identity: cadastro e login
+- [x] JWT com prazo de validade
+- [x] Perfis: Administrador, Analista, Leitor
+- [x] Filtro multiempresa (RNF02)
+- [x] Tabela de auditoria
+- [x] Extra: bloqueio após 5 senhas erradas; auditoria protegida por gatilho no banco (ADRs 0020 e 0021)
 
 **Pronto quando:** um usuário de uma empresa não consegue ver dados de outra (com teste provando).
 

@@ -3,6 +3,7 @@ using Conciliador.Api.Contratos;
 using Conciliador.Api.Dados;
 using Conciliador.Api.Dominio;
 using Conciliador.Api.Motor;
+using Conciliador.Api.Seguranca;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 
@@ -26,6 +27,7 @@ public sealed record ResultadoImportacao(SituacaoImportacao Situacao, Importacao
 public sealed partial class ServicoDeImportacao(
     ConciliadorDbContext banco,
     IClienteMotor motor,
+    Auditor auditor,
     TimeProvider relogio,
     ILogger<ServicoDeImportacao> log)
 {
@@ -56,6 +58,9 @@ public sealed partial class ServicoDeImportacao(
 
         var importacao = Montar(empresaId, contaId, pedido, extrato, lancamentos, hashExtrato, resposta);
         banco.Importacoes.Add(importacao);
+        auditor.Registrar(
+            AcoesDeAuditoria.ImportacaoCriada, empresaId, importacao.Id,
+            Cortar($"{importacao.ArquivoExtrato} + {importacao.ArquivoLancamentos}", 500));
         try
         {
             await banco.SaveChangesAsync(cancelamento);

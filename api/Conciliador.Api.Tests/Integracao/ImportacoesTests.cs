@@ -26,7 +26,7 @@ public sealed class ImportacoesTests : IDisposable
     {
         _fabrica = fabrica;
         _fabrica.Motor.Restaurar();
-        _cliente = fabrica.CreateClient();
+        _cliente = fabrica.ClienteAdmin();
     }
 
     public void Dispose() => _fabrica.Motor.Restaurar();
