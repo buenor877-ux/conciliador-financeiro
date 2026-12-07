@@ -1,21 +1,25 @@
 using Conciliador.Api.Contratos;
 using Conciliador.Api.Dados;
 using Conciliador.Api.Dominio;
+using Conciliador.Api.Seguranca;
 using Conciliador.Api.Servicos;
 using Conciliador.Api.Validacao;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
 namespace Conciliador.Api.Controllers;
 
-/// <summary>Cadastro de empresas (RF01).</summary>
+/// <summary>Cadastro de empresas (RF01). Cada usuário só enxerga as empresas a que tem acesso (RNF02).</summary>
 [ApiController]
 [Route("empresas")]
 [Produces("application/json")]
-public sealed class EmpresasController(ConciliadorDbContext banco, TimeProvider relogio) : ControllerBase
+public sealed class EmpresasController(
+    ConciliadorDbContext banco, AcessoAEmpresas acesso, Auditor auditor, TimeProvider relogio) : ControllerBase
 {
-    /// <summary>Cadastra uma empresa. O CNPJ pode vir com ou sem pontuação.</summary>
+    /// <summary>Cadastra uma empresa. O CNPJ pode vir com ou sem pontuação. Só o Administrador.</summary>
     [HttpPost]
+    [Authorize(Roles = Perfis.Administrador)]
     [ProducesResponseType<EmpresaResposta>(StatusCodes.Status201Created)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
@@ -29,24 +33,25 @@ public sealed class EmpresasController(ConciliadorDbContext banco, TimeProvider 
 
         var empresa = new Empresa { Nome = pedido.Nome.Trim(), Cnpj = cnpj, CriadaEm = relogio.Agora() };
         banco.Empresas.Add(empresa);
+        auditor.Registrar(AcoesDeAuditoria.EmpresaCriada, empresa.Id, empresa.Id);
         await banco.SaveChangesAsync(cancelamento);
-        return CreatedAtAction(nameof(Obter), new { id = empresa.Id }, EmpresaResposta.De(empresa));
+        return CreatedAtAction(nameof(Obter), new { empresaId = empresa.Id }, EmpresaResposta.De(empresa));
     }
 
-    /// <summary>Lista as empresas em ordem alfabética.</summary>
+    /// <summary>Lista, em ordem alfabética, as empresas que o usuário enxerga.</summary>
     [HttpGet]
     public async Task<IReadOnlyList<EmpresaResposta>> Listar(CancellationToken cancelamento) =>
-        await banco.Empresas.AsNoTracking().OrderBy(e => e.Nome)
+        await acesso.EmpresasVisiveis(User).OrderBy(e => e.Nome)
             .Select(e => new EmpresaResposta(e.Id, e.Nome, e.Cnpj, e.CriadaEm))
             .ToListAsync(cancelamento);
 
     /// <summary>Busca uma empresa pelo id.</summary>
-    [HttpGet("{id:guid}")]
+    [HttpGet("{empresaId:guid}")]
     [ProducesResponseType<EmpresaResposta>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<ActionResult<EmpresaResposta>> Obter(Guid id, CancellationToken cancelamento)
+    public async Task<ActionResult<EmpresaResposta>> Obter(Guid empresaId, CancellationToken cancelamento)
     {
-        var empresa = await banco.Empresas.AsNoTracking().FirstOrDefaultAsync(e => e.Id == id, cancelamento);
+        var empresa = await banco.Empresas.AsNoTracking().FirstOrDefaultAsync(e => e.Id == empresaId, cancelamento);
         return empresa is null ? NotFound() : EmpresaResposta.De(empresa);
     }
 }

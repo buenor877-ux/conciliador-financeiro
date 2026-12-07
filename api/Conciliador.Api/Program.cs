@@ -2,10 +2,12 @@ using System.Text.Json.Serialization;
 using Conciliador.Api.Dados;
 using Conciliador.Api.Erros;
 using Conciliador.Api.Motor;
+using Conciliador.Api.Seguranca;
 using Conciliador.Api.Servicos;
 using Conciliador.Api.Validacao;
 using FluentValidation;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.OpenApi;
 using Npgsql;
 using Scalar.AspNetCore;
 using Serilog;
@@ -45,10 +47,18 @@ builder.Services.AddHttpClient<IClienteMotor, ClienteMotor>(cliente =>
 builder.Services.AddScoped<ServicoDeImportacao>();
 builder.Services.AddSingleton(TimeProvider.System);
 
+// Segurança (Marco 4): login com Identity, token JWT, perfis e acesso por empresa.
+builder.Services.AddSeguranca(builder.Configuration);
+
 // Validação com FluentValidation, aplicada por um filtro em todos os controllers.
+// Ordem dos filtros: primeiro o de empresa (quem não tem acesso para aqui), depois a validação.
 builder.Services.AddValidatorsFromAssemblyContaining<Program>();
 builder.Services.AddScoped<FiltroDeValidacao>();
-builder.Services.AddControllers(opcoes => opcoes.Filters.AddService<FiltroDeValidacao>())
+builder.Services.AddControllers(opcoes =>
+    {
+        opcoes.Filters.AddService<FiltroDeEmpresa>();
+        opcoes.Filters.AddService<FiltroDeValidacao>();
+    })
     .AddJsonOptions(opcoes => opcoes.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 
 // Erros no padrão ProblemDetails.
@@ -59,7 +69,21 @@ builder.Services.AddExceptionHandler<TratadorDeErros>();
 builder.Services.AddOpenApi(opcoes => opcoes.AddDocumentTransformer((documento, _, _) =>
 {
     documento.Info.Title = "Conciliador Financeiro — API";
-    documento.Info.Description = "Cadastro de empresas e contas, importação de arquivos e resultado da conciliação.";
+    documento.Info.Description =
+        "Cadastro de empresas e contas, importação de arquivos e resultado da conciliação. "
+        + "Entre em POST /auth/login e use o token no botão Authorize (Bearer).";
+
+    // Ensina a documentação que as rotas pedem "Authorization: Bearer <token>".
+    documento.Components ??= new OpenApiComponents();
+    documento.Components.SecuritySchemes ??= new Dictionary<string, IOpenApiSecurityScheme>();
+    documento.Components.SecuritySchemes["Bearer"] = new OpenApiSecurityScheme
+    {
+        Type = SecuritySchemeType.Http,
+        Scheme = "bearer",
+        BearerFormat = "JWT",
+        Description = "Token recebido em POST /auth/login.",
+    };
+    documento.Security = [new OpenApiSecurityRequirement { [new OpenApiSecuritySchemeReference("Bearer", documento)] = [] }];
     return Task.CompletedTask;
 }));
 
@@ -71,16 +95,19 @@ if (app.Configuration.GetValue<bool>("Banco:AplicarMigrationsAoIniciar"))
     await escopo.ServiceProvider.GetRequiredService<ConciliadorDbContext>().Database.MigrateAsync();
 }
 
+await app.Services.InicializarSegurancaAsync();
+
 app.UseExceptionHandler();
 app.UseStatusCodePages();
 app.UseSerilogRequestLogging();
 
 if (app.Environment.IsDevelopment())
 {
-    app.MapOpenApi();
-    app.MapScalarApiReference();
+    app.MapOpenApi().AllowAnonymous();
+    app.MapScalarApiReference().AllowAnonymous();
 }
 
+app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();
 

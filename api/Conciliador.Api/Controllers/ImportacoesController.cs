@@ -1,6 +1,8 @@
 using Conciliador.Api.Contratos;
 using Conciliador.Api.Dados;
+using Conciliador.Api.Dominio;
 using Conciliador.Api.Servicos;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
@@ -15,9 +17,10 @@ public sealed class ImportacoesController(ConciliadorDbContext banco, ConsultasD
 {
     /// <summary>
     /// Envia o extrato e os lançamentos. A API manda os dois ao motor, grava o resultado e devolve o resumo.
-    /// O mesmo extrato não pode ser importado duas vezes na mesma conta (RF06).
+    /// O mesmo extrato não pode ser importado duas vezes na mesma conta (RF06). Administrador ou Analista.
     /// </summary>
     [HttpPost("contas/{contaId:guid}/importacoes")]
+    [Authorize(Policy = Perfis.PoliticaPodeEditar)]
     [Consumes("multipart/form-data")]
     [ProducesResponseType<ImportacaoResposta>(StatusCodes.Status201Created)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]

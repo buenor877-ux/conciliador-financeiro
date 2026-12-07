@@ -34,6 +34,8 @@ docker compose up -d --build
 | http://localhost:5100/scalar | API (C#) com documentação interativa |
 | http://localhost:8000/docs | Motor (Python) |
 
+**Primeiro acesso:** no `.env`, troque `JWT_CHAVE` por um valor aleatório e defina `ADMIN_EMAIL` e `ADMIN_SENHA`. Na primeira partida a API cria esse Administrador. No Scalar, use `POST /auth/login` e cole o `token` na parte de autenticação (**Bearer**).
+
 Arquivos de exemplo para importar estão em `dados_exemplo/`.
 
 ## Como desenvolver

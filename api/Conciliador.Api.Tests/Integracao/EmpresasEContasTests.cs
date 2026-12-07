@@ -9,7 +9,7 @@ namespace Conciliador.Api.Tests.Integracao;
 [Collection("api")]
 public class EmpresasEContasTests(FabricaDaApi fabrica)
 {
-    private readonly HttpClient _cliente = fabrica.CreateClient();
+    private readonly HttpClient _cliente = fabrica.ClienteAdmin();
 
     [Fact]
     public async Task Cria_empresa_com_cnpj_formatado_e_guarda_so_os_digitos()

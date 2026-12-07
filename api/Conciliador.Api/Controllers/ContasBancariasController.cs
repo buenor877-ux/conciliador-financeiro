@@ -1,7 +1,9 @@
 using Conciliador.Api.Contratos;
 using Conciliador.Api.Dados;
 using Conciliador.Api.Dominio;
+using Conciliador.Api.Seguranca;
 using Conciliador.Api.Servicos;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
@@ -11,10 +13,12 @@ namespace Conciliador.Api.Controllers;
 [ApiController]
 [Route("empresas/{empresaId:guid}/contas")]
 [Produces("application/json")]
-public sealed class ContasBancariasController(ConciliadorDbContext banco, TimeProvider relogio) : ControllerBase
+public sealed class ContasBancariasController(ConciliadorDbContext banco, Auditor auditor, TimeProvider relogio)
+    : ControllerBase
 {
-    /// <summary>Cadastra uma conta bancária na empresa.</summary>
+    /// <summary>Cadastra uma conta bancária na empresa. Administrador ou Analista.</summary>
     [HttpPost]
+    [Authorize(Policy = Perfis.PoliticaPodeEditar)]
     [ProducesResponseType<ContaResposta>(StatusCodes.Status201Created)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -45,6 +49,7 @@ public sealed class ContasBancariasController(ConciliadorDbContext banco, TimePr
             CriadaEm = relogio.Agora(),
         };
         banco.ContasBancarias.Add(conta);
+        auditor.Registrar(AcoesDeAuditoria.ContaCriada, empresaId, conta.Id);
         await banco.SaveChangesAsync(cancelamento);
         return Created($"/empresas/{empresaId}/contas/{conta.Id}", ContaResposta.De(conta));
     }

@@ -16,6 +16,12 @@ public static class DadosDeTeste
         return string.Concat(numeros);
     }
 
+    /// <summary>
+    /// Senha forte e diferente a cada chamada (maiúscula, minúscula e número, 35 caracteres).
+    /// Gerada na hora para não deixar senha fixa escrita no código.
+    /// </summary>
+    public static string SenhaForte() => $"Sx{Guid.NewGuid():N}1";
+
     private static int Verificador(List<int> numeros, int[] pesos)
     {
         var resto = pesos.Select((peso, i) => peso * numeros[i]).Sum() % 11;
