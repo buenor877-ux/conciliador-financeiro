@@ -28,9 +28,9 @@
   - `POST .../conciliacoes` (à mão);
   - `POST /auth/senha`.
 - **4 ações novas na auditoria:** `conciliacao.confirmada`, `conciliacao.desfeita`, `conciliacao.manual`, `senha.trocada`.
-- **126 testes em C#:**
+- **138 testes em C#:**
   - API: 90. Eram 79, entraram 11 (8 de conciliação, 3 de contrato);
-  - tela: 36 (bUnit).
+  - tela: 48 (bUnit para as páginas; mais o cliente da API com respostas falsas e a tela de pé com `WebApplicationFactory`).
 - Documentos:
   - ADR 0022;
   - `03_arquitetura.md`, `04_marcos.md`, `05_formatos.md` e `README.md` atualizados.
@@ -64,6 +64,10 @@
 - **Bug achado por teste: senha errada no login não mostrava mensagem.** A API responde 401. A tela tratava todo 401 como "sessão vencida" e só recarregava o login. Correção: na página de login, o 401 vira mensagem.
 - **`blazor.web.js` dava 404 dentro do Docker.** Sem esse arquivo, nenhum botão funciona. Causa: o SDK do .NET 10 só inclui o arquivo quando vê `.razor` na hora do `restore`. O `Dockerfile` faz o `restore` **antes** de copiar o código (para usar o cache). Correção: `<RequiresAspNetWebAssets>true</RequiresAspNetWebAssets>` no `.csproj`.
 - **Faltava espaço** entre os valores e "diferença" na barra de conciliação manual ("R$ 1.646,94diferença"). O Razor apaga espaços antes de um bloco `@if`. Correção: separador " · " e o teste agora confere o texto inteiro.
+- **Sonar reprovou o 1º push do PR #5:**
+  - **Segurança C** pela regra S5693: a tela aceitava arquivos de 10 MB, e o Sonar pede no máximo 8 MB. A tela guarda o arquivo na memória do servidor antes de enviar, então baixei para **8 MB**. A API continua aceitando 10 MB;
+  - 2 avisos S6964: `movimentoId` e `lancamentoId` viraram obrigatórios no JSON (`[JsonRequired]`). Sem eles, a API responde 400 em vez de usar um id vazio;
+  - **cobertura 77,6%** (mínimo 80%). Entraram 12 testes na tela, cobrindo o `Program.cs` e as respostas de erro sem JSON. O `ReconnectModal.razor.js` (JavaScript copiado do modelo da Microsoft) saiu da conta de cobertura.
 - **Healthcheck do Compose:** a imagem da API não tem `curl`, e o truque `/dev/tcp` não funciona no `sh`. A tela só espera a API **iniciar**; se a API ainda não respondeu, a tela mostra "Não foi possível falar com a API".
 
 ## 4. Tecnologias
@@ -74,7 +78,7 @@
 | `ProtectedSessionStorage` | Armazenamento da aba, cifrado | Lembrar o login enquanto a aba está aberta | `Acesso/SessaoDoUsuario.cs` |
 | Data Protection | Cifra do ASP.NET | Ninguém lê nem altera a sessão guardada no navegador | `Program.cs` |
 | `IHttpClientFactory` (cliente tipado) | Fábrica de `HttpClient` | Chamar a API sem esgotar conexões | `Program.cs` |
-| `InputFile` | Componente de envio de arquivo | Extrato e lançamentos (até 10 MB) | `Pages/EmpresaPagina.razor` |
+| `InputFile` | Componente de envio de arquivo | Extrato e lançamentos (até 8 MB cada) | `Pages/EmpresaPagina.razor` |
 | `EditForm` + DataAnnotations | Formulário com validação | Login, conta, empresa, senha | `Pages/*.razor` |
 | bUnit | Testes de componentes Blazor sem navegador | Clicar, preencher e conferir a tela em memória | `tela/Conciliador.Tela.Tests` |
 | Teste de contrato | Teste que usa o cliente de um lado contra o servidor do outro | Garantir que tela e API falam o mesmo JSON | `ContratoDaTelaTests.cs` |
@@ -107,7 +111,7 @@ cd C:\Users\User\Documents\conciliador_Financeiro
 ```powershell
 .\scripts\testar_api.ps1
 ```
-Deve mostrar 2 linhas `Passed!`: uma com **90** (API) e outra com **36** (tela).
+Deve mostrar 2 linhas `Passed!`: uma com **90** (API) e outra com **48** (tela).
 
 ### 7.2 Usar a tela
 ```powershell

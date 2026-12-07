@@ -59,6 +59,9 @@ public class ConciliacoesTests : IDisposable
         Assert.Contains(pendencias, p => p.IdExterno == "L2");
         Assert.Single(await Ler<ConciliacaoLinha>(cenario.Rota + "/conciliacoes"));
         await AssertAuditado(cenario.Empresa, AcoesDeAuditoria.ConciliacaoDesfeita, provavel.Id);
+
+        var deNovo = await cenario.Analista.DeleteAsync($"{cenario.Rota}/conciliacoes/{provavel.Id}");
+        Assert.Equal(HttpStatusCode.NotFound, deNovo.StatusCode);
     }
 
     [Fact]

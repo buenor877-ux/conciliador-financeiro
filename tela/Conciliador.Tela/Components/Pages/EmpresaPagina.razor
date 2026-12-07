@@ -122,8 +122,11 @@
 }
 
 @code {
-    /// <summary>Mesmo limite da API e do motor.</summary>
-    private const long TamanhoMaximo = 10 * 1024 * 1024;
+    /// <summary>
+    /// 8 MB por arquivo: um extrato ou planilha de um mês fica bem abaixo disso. A API aceita até 10 MB,
+    /// mas a tela guarda o arquivo na memória do servidor antes de enviar, então limita um pouco mais.
+    /// </summary>
+    private const long TamanhoMaximo = 8 * 1024 * 1024;
 
     [Parameter] public Guid EmpresaId { get; set; }
 
@@ -165,7 +168,7 @@
 
         if (_extrato.Size > TamanhoMaximo || _lancamentos.Size > TamanhoMaximo)
         {
-            Erro = "Cada arquivo pode ter no máximo 10 MB.";
+            Erro = "Cada arquivo pode ter no máximo 8 MB.";
             return;
         }
 

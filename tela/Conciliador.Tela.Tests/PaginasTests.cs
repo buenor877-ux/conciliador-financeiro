@@ -141,6 +141,21 @@ public class PaginasTests : TesteDeTela
     }
 
     [Fact]
+    public async Task Arquivo_maior_que_8_MB_nem_sai_da_tela()
+    {
+        await Logar(Perfis.Analista);
+        var pagina = Render<EmpresaPagina>(p => p.Add(x => x.EmpresaId, ApiFalsa.EmpresaId));
+        var arquivos = pagina.FindComponents<InputFile>();
+
+        arquivos[0].UploadFiles(InputFileContent.CreateFromBinary(new byte[(8 * 1024 * 1024) + 1], "extrato.ofx"));
+        arquivos[1].UploadFiles(InputFileContent.CreateFromText("data;valor", "lancamentos.csv"));
+        pagina.Find("#importar").Click();
+
+        Assert.Contains("no máximo 8 MB", pagina.Find(".mensagem.erro").TextContent);
+        Assert.DoesNotContain(Api.Chamadas, c => c.StartsWith("importar"));
+    }
+
+    [Fact]
     public async Task Analista_cadastra_conta()
     {
         await Logar(Perfis.Analista);
