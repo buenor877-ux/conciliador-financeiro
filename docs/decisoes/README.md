@@ -29,6 +29,8 @@ Um **ADR** (Architecture Decision Record) registra **uma decisão**: o contexto,
 | [0023](0023-fila-rabbitmq.md) | Importações grandes pela fila (RabbitMQ) |
 | [0024](0024-tarefas-agendadas-hangfire.md) | Tarefas agendadas com Hangfire |
 | [0025](0025-categorias-regras-e-vizinho.md) | Categorias: regras primeiro, depois aprender com as correções |
+| [0026](0026-paineis-metabase-embutido.md) | Painéis do Metabase dentro da tela, com link assinado por empresa |
+| [0027](0027-fechamento-excel-e-pdf.md) | Fechamento do mês: Excel no motor, PDF na API |
 
 ## Como escrever um novo ADR
 Copie um existente, use o próximo número e preencha: **Contexto**, **Decisão**, **Alternativas consideradas**, **Consequências**. Uma decisão nunca é apagada: se mudar, cria-se um ADR novo que **substitui** o antigo.

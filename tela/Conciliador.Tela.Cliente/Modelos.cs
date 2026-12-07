@@ -153,3 +153,24 @@ public static class Perfis
 
     public static bool PodeEditar(string? perfil) => perfil is Administrador or Analista;
 }
+
+public sealed record TotaisDoMes(
+    int Linhas,
+    decimal Entradas,
+    decimal Saidas,
+    decimal Resultado,
+    int Conciliadas,
+    int AConfirmar,
+    int SemParExtrato,
+    int SemParLancamentos,
+    int Alertas);
+
+public sealed record ContaNoMes(string Conta, int Linhas, decimal Entradas, decimal Saidas, int SemPar);
+
+public sealed record CategoriaNoMes(string Categoria, int Linhas, decimal Entradas, decimal Saidas, int Sugeridas);
+
+public sealed record FechamentoDoMes(
+    string Mes, TotaisDoMes Resumo, IReadOnlyList<ContaNoMes> Contas, IReadOnlyList<CategoriaNoMes> Categorias);
+
+/// <summary>Link do painel do Metabase; nulo quando não está disponível.</summary>
+public sealed record LinkDoPainel(string? Endereco);

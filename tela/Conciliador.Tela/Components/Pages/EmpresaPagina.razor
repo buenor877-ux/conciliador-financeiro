@@ -8,6 +8,7 @@
 @if (_empresa is not null)
 {
     <p class="discreto">CNPJ @Formato.Cnpj(_empresa.Cnpj)</p>
+    <p><a href="@($"/empresas/{EmpresaId}/fechamento")" id="ir-ao-fechamento">Fechamento do mês e painéis</a></p>
 }
 
 <Mensagens Erro="@Erro" Aviso="@Aviso" />

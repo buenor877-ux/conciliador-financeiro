@@ -1,3 +1,4 @@
+using Conciliador.Api.Contratos;
 using Conciliador.Api.Motor;
 
 namespace Conciliador.Api.Tests.Apoio;
@@ -18,12 +19,25 @@ public sealed class MotorFalso : IClienteMotor
         _comportamento = RespostaPadrao;
         Categorizar = NenhumaSugestao;
         PedidosDeCategorias.Clear();
+        Fechamentos.Clear();
     }
 
     /// <summary>O que o motor falso responde em /categorizar.</summary>
     public Func<PedidoDeCategorias, IReadOnlyList<SugestaoDoMotor>> Categorizar { get; set; } = NenhumaSugestao;
 
     public List<PedidoDeCategorias> PedidosDeCategorias { get; } = [];
+
+    /// <summary>Os "bytes da planilha" que o motor falso devolve.</summary>
+    public static readonly byte[] Planilha = "PK-planilha-de-teste"u8.ToArray();
+
+    public List<Fechamento> Fechamentos { get; } = [];
+
+    public Task<byte[]> PlanilhaDoFechamentoAsync(Fechamento fechamento, CancellationToken cancelamento)
+    {
+        Fechamentos.Add(fechamento);
+        _ = _comportamento(); // Falhar(...) vale também para a planilha
+        return Task.FromResult(Planilha);
+    }
 
     private static IReadOnlyList<SugestaoDoMotor> NenhumaSugestao(PedidoDeCategorias pedido) => [];
 

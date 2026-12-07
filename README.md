@@ -35,8 +35,11 @@ docker compose up -d --build
 | http://localhost:5100/scalar | API (C#) com documentação interativa |
 | http://localhost:8000/docs | Motor (Python) |
 | http://localhost:15672 | Painel do RabbitMQ (usuário e senha do `.env`) |
+| http://localhost:3000 | Metabase (`METABASE_ADMIN_EMAIL` e `METABASE_ADMIN_SENHA` do `.env`) |
 
 **Primeiro acesso:** no `.env`, troque `JWT_CHAVE` por um valor aleatório e defina `ADMIN_EMAIL`, `ADMIN_SENHA` e `RABBITMQ_PASSWORD` (só letras e números). Na primeira partida a API cria esse Administrador. Entre na tela com esse e-mail e senha. No Scalar, use `POST /auth/login` e cole o `token` na parte de autenticação (**Bearer**).
+
+**Painéis:** preencha também as 5 linhas `METABASE_...` do `.env` (o `.env.example` mostra como). Na primeira subida o Metabase leva vários minutos para ficar pronto. Ele pede cerca de 1 GB de memória do Docker.
 
 Arquivos de exemplo para importar estão em `dados_exemplo/`.
 

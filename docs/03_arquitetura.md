@@ -22,10 +22,10 @@ flowchart LR
 |---|---|---|---|
 | Tela | C# (Blazor) | o que o usuário vê e clica | `tela/` |
 | API | C# (ASP.NET Core) | regras de negócio, login, empresas, histórico, auditoria | `api/` |
-| Motor | Python (FastAPI) | ler arquivos, conciliar, aprender categorias, gerar Excel | `motor/` |
+| Motor | Python (FastAPI) | ler arquivos, conciliar, aprender categorias, montar o Excel | `motor/` |
 | PostgreSQL | — | guardar tudo | serviço no Docker |
 | RabbitMQ | — | fila de importações grandes | serviço no Docker |
-| Metabase | — | painéis | serviço no Docker |
+| Metabase | — | painéis; lê só as visões do esquema `paineis` (ADR 0026) | serviço no Docker |
 | PrivaIA 2.0 | Python | mascarar dados pessoais antes da IA | biblioteca usada pelo motor |
 
 **Regra de ouro:** só a **API** grava no banco de dados. O motor calcula e devolve o resultado; quem salva é a API. Assim existe um único dono dos dados.

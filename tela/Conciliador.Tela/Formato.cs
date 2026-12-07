@@ -23,6 +23,18 @@ public static class Formato
     /// <summary>0,9271 vira "92,7%".</summary>
     public static string Porcentagem(decimal fracao) => (fracao * 100).ToString("0.0", Brasil) + "%";
 
+    private static readonly string[] Meses =
+    [
+        "janeiro", "fevereiro", "março", "abril", "maio", "junho",
+        "julho", "agosto", "setembro", "outubro", "novembro", "dezembro",
+    ];
+
+    /// <summary>"2026-11" vira "novembro de 2026".</summary>
+    public static string Mes(string anoMes) =>
+        DateOnly.TryParseExact(anoMes, "yyyy-MM", CultureInfo.InvariantCulture, DateTimeStyles.None, out var data)
+            ? $"{Meses[data.Month - 1]} de {data.Year}"
+            : anoMes;
+
     public static string Cnpj(string digitos) =>
         digitos.Length == 14
             ? $"{digitos[..2]}.{digitos[2..5]}.{digitos[5..8]}/{digitos[8..12]}-{digitos[12..]}"
