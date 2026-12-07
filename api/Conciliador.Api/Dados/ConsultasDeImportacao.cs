@@ -18,7 +18,8 @@ public sealed class ConsultasDeImportacao(NpgsqlDataSource fonte)
         const string sql = """
             SELECT c.id, c.nivel, c.situacao, c.similaridade, m.valor,
                    m.data AS dataextrato,    m.descricao AS descricaoextrato,
-                   l.data AS datalancamento, l.descricao AS descricaolancamento
+                   l.data AS datalancamento, l.descricao AS descricaolancamento,
+                   l.valor AS valorlancamento, c.movimento_id AS movimentoid, c.lancamento_id AS lancamentoid
             FROM conciliacoes c
             JOIN movimentos  m ON m.id = c.movimento_id
             JOIN lancamentos l ON l.id = c.lancamento_id

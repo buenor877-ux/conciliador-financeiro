@@ -22,6 +22,8 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Conciliador.Api\Conciliador.Api.csproj" />
+    <!-- Cliente da tela: usado nos testes de contrato (ContratoDaTelaTests). -->
+    <ProjectReference Include="..\..\tela\Conciliador.Tela.Cliente\Conciliador.Tela.Cliente.csproj" />
   </ItemGroup>
 
 </Project>

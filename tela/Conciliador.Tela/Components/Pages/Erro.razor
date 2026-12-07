@@ -1,0 +1,25 @@
+@page "/erro"
+@layout LayoutDeEntrada
+@using System.Diagnostics
+
+<PageTitle>Erro</PageTitle>
+
+<section class="cartao estreito">
+    <h1>Algo deu errado</h1>
+    <p>Aconteceu um erro inesperado. Tente de novo em instantes.</p>
+    @if (!string.IsNullOrEmpty(_requisicao))
+    {
+        <p class="discreto">Código para suporte: <code>@_requisicao</code></p>
+    }
+    <p><a href="/">Voltar para o início</a></p>
+</section>
+
+@code {
+    [CascadingParameter]
+    private HttpContext? HttpContext { get; set; }
+
+    private string? _requisicao;
+
+    protected override void OnInitialized() =>
+        _requisicao = Activity.Current?.Id ?? HttpContext?.TraceIdentifier;
+}

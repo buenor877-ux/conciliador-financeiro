@@ -1,0 +1,72 @@
+@inherits LayoutComponentBase
+@implements IDisposable
+@inject SessaoDoUsuario Sessao
+@inject NavigationManager Navegacao
+
+@* Layout das páginas internas. Só mostra a página depois de ler a sessão:
+   assim nenhuma página chama a API sem token. Sem sessão, vai para o login. *@
+
+<header class="topo">
+    <a class="marca" href="/">Conciliador <span>Financeiro</span></a>
+    @if (Sessao.EstaLogado)
+    {
+        <nav>
+            <NavLink href="/" Match="NavLinkMatch.All">Empresas</NavLink>
+        </nav>
+        <div class="usuario">
+            <span>@Sessao.Nome · <em>@Sessao.Perfil</em></span>
+            <a href="/senha">Trocar senha</a>
+            <button type="button" class="botao-link" @onclick="Sair">Sair</button>
+        </div>
+    }
+</header>
+
+<main class="conteudo">
+    @if (_pronto)
+    {
+        @Body
+    }
+    else
+    {
+        <p class="carregando">Carregando…</p>
+    }
+</main>
+
+<div id="blazor-error-ui" data-nosnippet>
+    Aconteceu um erro inesperado.
+    <a href="." class="reload">Recarregar</a>
+    <span class="dismiss">✕</span>
+</div>
+
+@code {
+    private bool _pronto;
+
+    protected override async Task OnInitializedAsync()
+    {
+        Sessao.Mudou += AoMudarSessao;
+        await Sessao.CarregarAsync();
+        if (!Sessao.EstaLogado)
+        {
+            IrParaLogin();
+            return;
+        }
+
+        _pronto = true;
+    }
+
+    private async Task Sair()
+    {
+        await Sessao.SairAsync();
+        Navegacao.NavigateTo("/login");
+    }
+
+    private void AoMudarSessao() => InvokeAsync(StateHasChanged);
+
+    private void IrParaLogin()
+    {
+        var volta = Navegacao.ToBaseRelativePath(Navegacao.Uri);
+        Navegacao.NavigateTo(volta.Length == 0 ? "/login" : $"/login?volta={Uri.EscapeDataString("/" + volta)}");
+    }
+
+    public void Dispose() => Sessao.Mudou -= AoMudarSessao;
+}

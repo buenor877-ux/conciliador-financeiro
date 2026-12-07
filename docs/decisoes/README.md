@@ -11,7 +11,7 @@ Um **ADR** (Architecture Decision Record) registra **uma decisão**: o contexto,
 | [0005](0005-postgresql.md) | PostgreSQL como banco de dados |
 | [0006](0006-ef-core-e-dapper.md) | EF Core no dia a dia, Dapper nos relatórios |
 | [0007](0007-controllers.md) | API com Controllers |
-| [0008](0008-blazor.md) | Tela em Blazor |
+| [0008](0008-blazor.md) | Tela em Blazor (detalhado em 0022) |
 | [0009](0009-identity-e-jwt.md) | Login com ASP.NET Identity e JWT |
 | [0010](0010-metabase.md) | Metabase para os painéis |
 | [0011](0011-sonarcloud.md) | SonarCloud para qualidade e segurança |
@@ -25,6 +25,7 @@ Um **ADR** (Architecture Decision Record) registra **uma decisão**: o contexto,
 | [0019](0019-api-e-motor-no-docker.md) | API e motor rodando no Docker já no Marco 3 |
 | [0020](0020-perfis-e-acesso-por-empresa.md) | Perfis, acesso por empresa (404 para quem é de fora) e JWT HS256 |
 | [0021](0021-auditoria-somente-inclusao.md) | Auditoria explícita, na mesma transação e somente inclusão |
+| [0022](0022-tela-blazor-server.md) | Tela em Blazor Server, token só no servidor e testes de contrato |
 
 ## Como escrever um novo ADR
 Copie um existente, use o próximo número e preencha: **Contexto**, **Decisão**, **Alternativas consideradas**, **Consequências**. Uma decisão nunca é apagada: se mudar, cria-se um ADR novo que **substitui** o antigo.

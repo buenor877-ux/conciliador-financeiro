@@ -1,0 +1,318 @@
+@page "/empresas/{EmpresaId:guid}/importacoes/{ImportacaoId:guid}"
+@inherits PaginaComApi
+
+<PageTitle>Painel da conciliação · Conciliador</PageTitle>
+
+<p class="trilha"><a href="/">Empresas</a> › <a href="@($"/empresas/{EmpresaId}")">Empresa</a> ›</p>
+<h1>Painel da conciliação</h1>
+@if (_importacao is not null)
+{
+    <p class="discreto">
+        @_importacao.ArquivoExtrato × @_importacao.ArquivoLancamentos · enviado em @Formato.DataHora(_importacao.CriadaEm)
+    </p>
+}
+
+<Mensagens Erro="@Erro" Aviso="@Aviso" />
+
+@if (_importacao is not null && _pares is not null && _pendencias is not null && _alertas is not null)
+{
+    <section class="placar" aria-label="Resumo">
+        <div class="numero-grande ok" id="total-conciliados"><strong>@Conciliados</strong><span>conciliados</span></div>
+        <div class="numero-grande atencao" id="total-a-confirmar"><strong>@AConfirmar</strong><span>a confirmar</span></div>
+        <div class="numero-grande" id="total-pendentes-extrato"><strong>@PendentesExtrato.Count</strong><span>sem par no extrato</span></div>
+        <div class="numero-grande" id="total-pendentes-lancamentos"><strong>@PendentesLancamentos.Count</strong><span>sem par no financeiro</span></div>
+        <div class="numero-grande alerta" id="total-alertas"><strong>@AlertasAbertos</strong><span>alertas abertos</span></div>
+    </section>
+    <div class="barra" title="@Formato.Porcentagem(Progresso) do extrato conciliado">
+        <div style="width: @(Formato.Porcentagem(Progresso).Replace(',', '.'))"></div>
+    </div>
+    <p class="discreto">
+        @Conciliados de @_importacao.Resumo.Movimentos movimentos do extrato conciliados (@Formato.Porcentagem(Progresso)).
+        @if (AConfirmar == 0 && PendentesExtrato.Count == 0 && PendentesLancamentos.Count == 0)
+        {
+            <strong class="concluido">Conciliação concluída.</strong>
+        }
+    </p>
+
+    <nav class="abas" role="tablist">
+        <button type="button" role="tab" class="@Classe(Aba.AConfirmar)" @onclick="() => _aba = Aba.AConfirmar" id="aba-confirmar">A confirmar (@AConfirmar)</button>
+        <button type="button" role="tab" class="@Classe(Aba.Pendentes)" @onclick="() => _aba = Aba.Pendentes" id="aba-pendentes">Pendentes (@(PendentesExtrato.Count + PendentesLancamentos.Count))</button>
+        <button type="button" role="tab" class="@Classe(Aba.Conciliados)" @onclick="() => _aba = Aba.Conciliados" id="aba-conciliados">Conciliados (@Conciliados)</button>
+        <button type="button" role="tab" class="@Classe(Aba.Alertas)" @onclick="() => _aba = Aba.Alertas" id="aba-alertas">Alertas (@AlertasAbertos)</button>
+    </nav>
+
+    @switch (_aba)
+    {
+        case Aba.AConfirmar:
+            <section class="cartao" id="secao-confirmar">
+                <p class="discreto">Pares que o motor achou parecidos, mas não iguais. Confira as duas descrições e decida.</p>
+                @if (AConfirmar == 0)
+                {
+                    <p class="vazio">Nada a confirmar.</p>
+                }
+                else
+                {
+                    @if (Sessao.PodeEditar)
+                    {
+                        <button type="button" class="botao" disabled="@Ocupado" @onclick="ConfirmarTodos" id="confirmar-todos">Confirmar todos (@AConfirmar)</button>
+                    }
+                    <table class="tabela">
+                        <thead>
+                            <tr><th>Extrato</th><th>Financeiro</th><th class="numero">Valor</th><th class="numero">Semelhança</th><th></th></tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var par in _pares.Where(p => p.Situacao == Situacao.Sugerida))
+                            {
+                                <tr id="@($"par-{par.Id}")">
+                                    <td>@Formato.Data(par.DataExtrato) · @par.DescricaoExtrato</td>
+                                    <td>@Formato.Data(par.DataLancamento) · @par.DescricaoLancamento</td>
+                                    <td class="numero">@Formato.Dinheiro(par.Valor)</td>
+                                    <td class="numero">@par.Similaridade.ToString("0")%</td>
+                                    <td class="acoes">
+                                        @if (Sessao.PodeEditar)
+                                        {
+                                            <button type="button" class="botao principal pequeno" disabled="@Ocupado" @onclick="() => Confirmar(par)">Confirmar</button>
+                                            <button type="button" class="botao perigo pequeno" disabled="@Ocupado" @onclick="() => Desfazer(par, rejeitar: true)">Rejeitar</button>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                }
+            </section>
+            break;
+
+        case Aba.Pendentes:
+            <section class="cartao" id="secao-pendentes">
+                <p class="discreto">
+                    Linhas que ficaram sem par. Para conciliar à mão, escolha um movimento do extrato e um lançamento do financeiro.
+                </p>
+                <div class="duas-colunas">
+                    <div>
+                        <h2>Extrato do banco</h2>
+                        <TabelaDePendentes Linhas="PendentesExtrato" Escolhida="_movimentoEscolhido"
+                                           AoEscolher="id => _movimentoEscolhido = id" PodeEscolher="Sessao.PodeEditar" Nome="movimento" />
+                    </div>
+                    <div>
+                        <h2>Financeiro</h2>
+                        <TabelaDePendentes Linhas="LancamentosOrdenados" Escolhida="_lancamentoEscolhido"
+                                           AoEscolher="id => _lancamentoEscolhido = id" PodeEscolher="Sessao.PodeEditar" Nome="lancamento" />
+                    </div>
+                </div>
+                @if (Sessao.PodeEditar && MovimentoEscolhido is { } movimento && LancamentoEscolhido is { } lancamento)
+                {
+                    var diferenca = movimento.Valor - lancamento.Valor;
+                    <div class="barra-acao" id="barra-manual">
+                        <span>
+                            @Formato.Dinheiro(movimento.Valor) × @Formato.Dinheiro(lancamento.Valor)<span> · </span>
+                            @if (diferenca == 0)
+                            {
+                                <strong class="concluido">valores iguais</strong>
+                            }
+                            else
+                            {
+                                <strong class="diferenca">diferença de @Formato.Dinheiro(diferenca)</strong>
+                            }
+                        </span>
+                        <button type="button" class="botao principal" disabled="@Ocupado" @onclick="ConciliarAMao" id="conciliar-a-mao">Conciliar à mão</button>
+                    </div>
+                }
+            </section>
+            break;
+
+        case Aba.Conciliados:
+            <section class="cartao" id="secao-conciliados">
+                <table class="tabela">
+                    <thead>
+                        <tr><th>Como</th><th>Extrato</th><th>Financeiro</th><th class="numero">Valor</th><th></th></tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var par in _pares.Where(p => p.Situacao == Situacao.Conciliada))
+                        {
+                            <tr id="@($"par-{par.Id}")">
+                                <td><span class="@($"selo {par.Nivel.ToString().ToLowerInvariant()}")">@NomeDoNivel(par.Nivel)</span></td>
+                                <td>@Formato.Data(par.DataExtrato) · @par.DescricaoExtrato</td>
+                                <td>@Formato.Data(par.DataLancamento) · @par.DescricaoLancamento</td>
+                                <td class="numero">
+                                    @Formato.Dinheiro(par.Valor)
+                                    @if (par.Diferenca != 0)
+                                    {
+                                        <small class="diferenca">(financeiro: @Formato.Dinheiro(par.ValorLancamento))</small>
+                                    }
+                                </td>
+                                <td class="acoes">
+                                    @if (Sessao.PodeEditar)
+                                    {
+                                        <button type="button" class="botao-link" disabled="@Ocupado" @onclick="() => Desfazer(par, rejeitar: false)">Desfazer</button>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </section>
+            break;
+
+        case Aba.Alertas:
+            <section class="cartao" id="secao-alertas">
+                @if (_alertas.Count == 0)
+                {
+                    <p class="vazio">Nenhum alerta.</p>
+                }
+                else
+                {
+                    <ul class="lista-alertas">
+                        @foreach (var alerta in _alertas)
+                        {
+                            <li class="@(alerta.Resolvido ? "resolvido" : "")">
+                                <span class="@($"selo {alerta.Tipo.ToString().ToLowerInvariant()}")">@NomeDoAlerta(alerta.Tipo)</span>
+                                <span>@Formato.Data(alerta.Data) · @alerta.Descricao · @Formato.Dinheiro(alerta.Valor)</span>
+                                <span class="discreto">@alerta.Mensagem</span>
+                                @if (alerta.Resolvido)
+                                {
+                                    <strong class="concluido">resolvido</strong>
+                                }
+                            </li>
+                        }
+                    </ul>
+                }
+            </section>
+            break;
+    }
+}
+
+@code {
+    [Parameter] public Guid EmpresaId { get; set; }
+    [Parameter] public Guid ImportacaoId { get; set; }
+
+    private enum Aba
+    {
+        AConfirmar,
+        Pendentes,
+        Conciliados,
+        Alertas,
+    }
+
+    private Aba _aba = Aba.AConfirmar;
+    private Importacao? _importacao;
+    private List<Par>? _pares;
+    private List<Pendencia>? _pendencias;
+    private List<Alerta>? _alertas;
+    private Guid? _movimentoEscolhido;
+    private Guid? _lancamentoEscolhido;
+
+    private int Conciliados => _pares?.Count(p => p.Situacao == Situacao.Conciliada) ?? 0;
+    private int AConfirmar => _pares?.Count(p => p.Situacao == Situacao.Sugerida) ?? 0;
+    private int AlertasAbertos => _alertas?.Count(a => !a.Resolvido) ?? 0;
+    private List<Pendencia> PendentesExtrato => _pendencias?.Where(p => p.EhDoExtrato).ToList() ?? [];
+    private List<Pendencia> PendentesLancamentos => _pendencias?.Where(p => !p.EhDoExtrato).ToList() ?? [];
+    private Pendencia? MovimentoEscolhido => PendentesExtrato.FirstOrDefault(p => p.Id == _movimentoEscolhido);
+    private Pendencia? LancamentoEscolhido => PendentesLancamentos.FirstOrDefault(p => p.Id == _lancamentoEscolhido);
+
+    private decimal Progresso =>
+        _importacao is null || _importacao.Resumo.Movimentos == 0
+            ? 0
+            : Math.Min(1m, (decimal)Conciliados / _importacao.Resumo.Movimentos);
+
+    /// <summary>Com um movimento escolhido, os lançamentos de valor mais próximo sobem para o topo.</summary>
+    private List<Pendencia> LancamentosOrdenados =>
+        MovimentoEscolhido is { } movimento
+            ? [.. PendentesLancamentos.OrderBy(l => Math.Abs(l.Valor - movimento.Valor)).ThenBy(l => l.Data)]
+            : PendentesLancamentos;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (await Carregar() && AConfirmar == 0)
+        {
+            _aba = Aba.Pendentes;
+        }
+    }
+
+    private Task<bool> Carregar() => Tentar(async () =>
+    {
+        _importacao = await Api.ImportacaoAsync(EmpresaId, ImportacaoId);
+        _pares = [.. await Api.ParesAsync(EmpresaId, ImportacaoId)];
+        _pendencias = [.. await Api.PendenciasAsync(EmpresaId, ImportacaoId)];
+        _alertas = [.. await Api.AlertasAsync(EmpresaId, ImportacaoId)];
+    });
+
+    private async Task Confirmar(Par par)
+    {
+        if (await Tentar(() => Api.ConfirmarAsync(EmpresaId, ImportacaoId, par.Id)))
+        {
+            await Recarregar("Par confirmado.");
+        }
+    }
+
+    private async Task ConfirmarTodos()
+    {
+        var sugeridos = _pares!.Where(p => p.Situacao == Situacao.Sugerida).ToList();
+        if (await Tentar(async () =>
+            {
+                foreach (var par in sugeridos)
+                {
+                    await Api.ConfirmarAsync(EmpresaId, ImportacaoId, par.Id);
+                }
+            }))
+        {
+            await Recarregar($"{sugeridos.Count} pares confirmados.");
+        }
+        else
+        {
+            var erro = Erro;
+            await Carregar();
+            Erro = erro;
+        }
+    }
+
+    private async Task Desfazer(Par par, bool rejeitar)
+    {
+        if (await Tentar(() => Api.DesfazerAsync(EmpresaId, ImportacaoId, par.Id)))
+        {
+            await Recarregar(rejeitar
+                ? "Par rejeitado. As duas linhas voltaram para os pendentes."
+                : "Par desfeito. As duas linhas voltaram para os pendentes.");
+        }
+    }
+
+    private async Task ConciliarAMao()
+    {
+        if (_movimentoEscolhido is not { } movimento || _lancamentoEscolhido is not { } lancamento)
+        {
+            return;
+        }
+
+        if (await Tentar(() => Api.ConciliarAMaoAsync(EmpresaId, ImportacaoId, movimento, lancamento)))
+        {
+            _movimentoEscolhido = null;
+            _lancamentoEscolhido = null;
+            await Recarregar("Par conciliado à mão.");
+        }
+    }
+
+    private async Task Recarregar(string aviso)
+    {
+        if (await Carregar())
+        {
+            Aviso = aviso;
+        }
+    }
+
+    private string Classe(Aba aba) => aba == _aba ? "aba ativa" : "aba";
+
+    private static string NomeDoNivel(Nivel nivel) => nivel switch
+    {
+        Nivel.Exato => "Exato",
+        Nivel.Provavel => "Provável confirmado",
+        _ => "À mão",
+    };
+
+    private static string NomeDoAlerta(TipoAlerta tipo) => tipo switch
+    {
+        TipoAlerta.Duplicidade => "Duplicidade",
+        TipoAlerta.SemLancamento => "Sem lançamento",
+        TipoAlerta.SemMovimento => "Não ocorreu no banco",
+        _ => "Valor divergente",
+    };
+}

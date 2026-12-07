@@ -62,6 +62,25 @@ public sealed class PedidoLoginValidador : AbstractValidator<PedidoLogin>
     }
 }
 
+public sealed class NovaConciliacaoManualValidador : AbstractValidator<NovaConciliacaoManual>
+{
+    public NovaConciliacaoManualValidador()
+    {
+        RuleFor(x => x.MovimentoId).NotEmpty().WithMessage("Escolha o movimento do extrato.");
+        RuleFor(x => x.LancamentoId).NotEmpty().WithMessage("Escolha o lançamento do financeiro.");
+    }
+}
+
+public sealed class TrocaDeSenhaValidador : AbstractValidator<TrocaDeSenha>
+{
+    public TrocaDeSenhaValidador()
+    {
+        RuleFor(x => x.SenhaAtual).NotEmpty().MaximumLength(200);
+        RuleFor(x => x.NovaSenha).NotEmpty().MaximumLength(200)
+            .NotEqual(x => x.SenhaAtual).WithMessage("A senha nova deve ser diferente da atual.");
+    }
+}
+
 public sealed class NovoUsuarioValidador : AbstractValidator<NovoUsuario>
 {
     public NovoUsuarioValidador()

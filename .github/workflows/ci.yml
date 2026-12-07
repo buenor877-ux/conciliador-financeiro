@@ -50,3 +50,5 @@ jobs:
         run: docker build --tag conciliador-motor motor
       - name: Construir a imagem da API
         run: docker build --tag conciliador-api api
+      - name: Construir a imagem da tela
+        run: docker build --tag conciliador-tela tela

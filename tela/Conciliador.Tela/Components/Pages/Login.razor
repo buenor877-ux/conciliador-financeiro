@@ -1,0 +1,58 @@
+@page "/login"
+@layout LayoutDeEntrada
+@inherits PaginaComApi
+
+<PageTitle>Entrar · Conciliador</PageTitle>
+
+<section class="cartao estreito">
+    <h1>Conciliador <span class="destaque">Financeiro</span></h1>
+    <p class="discreto">Entre com o seu e-mail e a sua senha.</p>
+
+    <Mensagens Erro="@Erro" />
+
+    <EditForm Model="_formulario" OnValidSubmit="Entrar" FormName="login">
+        <DataAnnotationsValidator />
+        <label>
+            E-mail
+            <InputText @bind-Value="_formulario.Email" type="email" autocomplete="username" id="email" />
+        </label>
+        <ValidationMessage For="() => _formulario.Email" />
+        <label>
+            Senha
+            <InputText @bind-Value="_formulario.Senha" type="password" autocomplete="current-password" id="senha" />
+        </label>
+        <ValidationMessage For="() => _formulario.Senha" />
+        <button type="submit" class="botao principal" disabled="@Ocupado">@(Ocupado ? "Entrando…" : "Entrar")</button>
+    </EditForm>
+</section>
+
+@code {
+    /// <summary>Página para onde voltar depois do login (só endereços internos).</summary>
+    [SupplyParameterFromQuery(Name = "volta")]
+    public string? Volta { get; set; }
+
+    private readonly FormularioDeLogin _formulario = new();
+
+    private async Task Entrar()
+    {
+        Sessao? sessao = null;
+        if (await Tentar(
+                async () => sessao = await Api.EntrarAsync(_formulario.Email.Trim(), _formulario.Senha),
+                sessaoVencidaVoltaAoLogin: false))
+        {
+            await Sessao.EntrarAsync(sessao!);
+            Navegacao.NavigateTo(Destino.Seguro(Volta));
+        }
+
+        _formulario.Senha = string.Empty;
+    }
+
+    private sealed class FormularioDeLogin
+    {
+        [System.ComponentModel.DataAnnotations.Required(ErrorMessage = "Informe o e-mail.")]
+        public string Email { get; set; } = string.Empty;
+
+        [System.ComponentModel.DataAnnotations.Required(ErrorMessage = "Informe a senha.")]
+        public string Senha { get; set; } = string.Empty;
+    }
+}

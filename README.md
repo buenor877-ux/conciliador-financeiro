@@ -31,10 +31,11 @@ docker compose up -d --build
 
 | Endereço | O que é |
 |---|---|
+| http://localhost:5200 | Tela (Blazor): login, envio dos arquivos e painel da conciliação |
 | http://localhost:5100/scalar | API (C#) com documentação interativa |
 | http://localhost:8000/docs | Motor (Python) |
 
-**Primeiro acesso:** no `.env`, troque `JWT_CHAVE` por um valor aleatório e defina `ADMIN_EMAIL` e `ADMIN_SENHA`. Na primeira partida a API cria esse Administrador. No Scalar, use `POST /auth/login` e cole o `token` na parte de autenticação (**Bearer**).
+**Primeiro acesso:** no `.env`, troque `JWT_CHAVE` por um valor aleatório e defina `ADMIN_EMAIL` e `ADMIN_SENHA`. Na primeira partida a API cria esse Administrador. Entre na tela com esse e-mail e senha. No Scalar, use `POST /auth/login` e cole o `token` na parte de autenticação (**Bearer**).
 
 Arquivos de exemplo para importar estão em `dados_exemplo/`.
 
@@ -52,7 +53,7 @@ uv run python -m pytest
 # Gerar os dados fictícios de exemplo (pasta dados_exemplo/)
 uv run python -m motor.ficticio --saida ../dados_exemplo
 
-# API (C#): testes dentro de um container, com PostgreSQL de verdade (Testcontainers)
+# API e tela (C#): testes dentro de um container, com PostgreSQL de verdade (Testcontainers)
 cd ..
 .\scripts\testar_api.ps1
 ```
