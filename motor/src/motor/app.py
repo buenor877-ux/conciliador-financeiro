@@ -5,8 +5,7 @@ from typing import Annotated, Any
 from fastapi import FastAPI, File, HTTPException, Query, UploadFile
 
 from motor import __version__
-from motor.conciliacao import Regras, conciliar
-from motor.leitores import ArquivoInvalidoError, ler_extrato, ler_lancamentos
+from motor.conciliacao import Regras, conciliar_arquivos
 
 TAMANHO_MAXIMO = 10 * 1024 * 1024  # 10 MB por arquivo
 
@@ -39,14 +38,17 @@ async def rota_conciliar(
     """Concilia o extrato com os lançamentos e devolve pares, resumo e alertas."""
     conteudo_extrato = await _ler(extrato)
     conteudo_lancamentos = await _ler(lancamentos)
-    try:
-        tabela_extrato = ler_extrato(conteudo_extrato, extrato.filename or "")
-        tabela_lancamentos = ler_lancamentos(conteudo_lancamentos, lancamentos.filename or "")
-    except (ArquivoInvalidoError, ValueError) as erro:
-        raise HTTPException(status_code=422, detail=str(erro)) from erro
-
     regras = Regras(dias_tolerancia=dias_tolerancia, similaridade_minima=similaridade_minima)
-    return conciliar(tabela_extrato, tabela_lancamentos, regras).para_json()
+    try:
+        return conciliar_arquivos(
+            extrato.filename or "",
+            conteudo_extrato,
+            lancamentos.filename or "",
+            conteudo_lancamentos,
+            regras,
+        )
+    except ValueError as erro:
+        raise HTTPException(status_code=422, detail=str(erro)) from erro
 
 
 async def _ler(arquivo: UploadFile) -> bytes:

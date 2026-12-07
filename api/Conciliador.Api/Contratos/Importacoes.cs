@@ -38,7 +38,9 @@ public sealed record ImportacaoResposta(
     int DiasTolerancia,
     decimal SimilaridadeMinima,
     ResumoResposta Resumo,
-    DateTimeOffset CriadaEm)
+    DateTimeOffset CriadaEm,
+    EstadoImportacao Estado,
+    string? Erro)
 {
     public static ImportacaoResposta De(Importacao i) => new(
         i.Id, i.EmpresaId, i.ContaBancariaId, i.ArquivoExtrato, i.ArquivoLancamentos,
@@ -46,8 +48,19 @@ public sealed record ImportacaoResposta(
         new ResumoResposta(
             i.TotalMovimentos, i.TotalLancamentos, i.Exatos, i.Provaveis,
             i.PendentesExtrato, i.PendentesLancamentos, i.TotalAlertas, i.TaxaAutomatica),
-        i.CriadaEm);
+        i.CriadaEm,
+        i.Estado,
+        i.Erro);
 }
+
+public sealed record RelatorioDiarioResposta(
+    DateOnly Dia,
+    int Importacoes,
+    int Falhas,
+    int AConfirmar,
+    int PendentesExtrato,
+    int PendentesLancamentos,
+    DateTimeOffset GeradoEm);
 
 public sealed record AlertaResposta(
     Guid Id,
@@ -83,5 +96,7 @@ public sealed record ConciliacaoLinha(
 public sealed record NovaConciliacaoManual(
     [property: JsonRequired] Guid MovimentoId,
     [property: JsonRequired] Guid LancamentoId);
+
+public sealed record ConfirmacaoEmLote(int Confirmadas);
 
 public sealed record PendenciaLinha(string Origem, Guid Id, string IdExterno, DateOnly Data, decimal Valor, string Descricao);

@@ -300,6 +300,19 @@ namespace Conciliador.Api.Dados.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("empresa_id");
 
+                    b.Property<string>("Erro")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("erro");
+
+                    b.Property<string>("Estado")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasDefaultValue("Concluida")
+                        .HasColumnName("estado");
+
                     b.Property<int>("Exatos")
                         .HasColumnType("integer")
                         .HasColumnName("exatos");
@@ -357,7 +370,8 @@ namespace Conciliador.Api.Dados.Migrations
 
                     b.HasIndex("ContaBancariaId", "HashExtrato")
                         .IsUnique()
-                        .HasDatabaseName("ix_importacoes_conta_bancaria_id_hash_extrato");
+                        .HasDatabaseName("ix_importacoes_conta_bancaria_id_hash_extrato")
+                        .HasFilter("estado <> 'Falhou'");
 
                     b.HasIndex("EmpresaId", "CriadaEm")
                         .HasDatabaseName("ix_importacoes_empresa_id_criada_em");
@@ -517,6 +531,55 @@ namespace Conciliador.Api.Dados.Migrations
                         .HasDatabaseName("ix_auditoria_empresa_id_quando");
 
                     b.ToTable("auditoria", (string)null);
+                });
+
+            modelBuilder.Entity("Conciliador.Api.Dominio.RelatorioDiario", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<int>("AConfirmar")
+                        .HasColumnType("integer")
+                        .HasColumnName("a_confirmar");
+
+                    b.Property<DateOnly>("Dia")
+                        .HasColumnType("date")
+                        .HasColumnName("dia");
+
+                    b.Property<Guid>("EmpresaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("empresa_id");
+
+                    b.Property<int>("Falhas")
+                        .HasColumnType("integer")
+                        .HasColumnName("falhas");
+
+                    b.Property<DateTimeOffset>("GeradoEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("gerado_em");
+
+                    b.Property<int>("Importacoes")
+                        .HasColumnType("integer")
+                        .HasColumnName("importacoes");
+
+                    b.Property<int>("PendentesExtrato")
+                        .HasColumnType("integer")
+                        .HasColumnName("pendentes_extrato");
+
+                    b.Property<int>("PendentesLancamentos")
+                        .HasColumnType("integer")
+                        .HasColumnName("pendentes_lancamentos");
+
+                    b.HasKey("Id")
+                        .HasName("pk_relatorios_diarios");
+
+                    b.HasIndex("EmpresaId", "Dia")
+                        .IsUnique()
+                        .HasDatabaseName("ix_relatorios_diarios_empresa_id_dia");
+
+                    b.ToTable("relatorios_diarios", (string)null);
                 });
 
             modelBuilder.Entity("Conciliador.Api.Dominio.Usuario", b =>
@@ -916,6 +979,16 @@ namespace Conciliador.Api.Dados.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_movimentos_importacoes_importacao_id");
+                });
+
+            modelBuilder.Entity("Conciliador.Api.Dominio.RelatorioDiario", b =>
+                {
+                    b.HasOne("Conciliador.Api.Dominio.Empresa", null)
+                        .WithMany()
+                        .HasForeignKey("EmpresaId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_relatorios_diarios_empresas_empresa_id");
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<System.Guid>", b =>

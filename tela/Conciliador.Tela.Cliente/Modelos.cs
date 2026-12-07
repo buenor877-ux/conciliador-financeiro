@@ -37,7 +37,28 @@ public sealed record Importacao(
     int DiasTolerancia,
     decimal SimilaridadeMinima,
     Resumo Resumo,
-    DateTimeOffset CriadaEm);
+    DateTimeOffset CriadaEm,
+    EstadoImportacao Estado = EstadoImportacao.Concluida,
+    string? Erro = null);
+
+/// <summary>Arquivos grandes passam pela fila: NaFila até o motor responder.</summary>
+public enum EstadoImportacao
+{
+    Concluida,
+    NaFila,
+    Falhou,
+}
+
+public sealed record ConfirmacaoEmLote(int Confirmadas);
+
+public sealed record RelatorioDiario(
+    DateOnly Dia,
+    int Importacoes,
+    int Falhas,
+    int AConfirmar,
+    int PendentesExtrato,
+    int PendentesLancamentos,
+    DateTimeOffset GeradoEm);
 
 public enum Nivel
 {

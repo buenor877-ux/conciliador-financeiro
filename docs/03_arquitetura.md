@@ -55,7 +55,31 @@ sequenceDiagram
 
 Se o motor recusar o arquivo, a API responde **422**; se o motor estiver fora do ar, **503**. Nos dois casos nada é gravado.
 
-A partir do Marco 6, arquivos grandes vão pela **fila** (RabbitMQ): a API responde na hora "recebido" e o motor processa em segundo plano.
+## Fluxo de uma importação grande (fila)
+
+Quando os 2 arquivos somam 256 KB ou mais, eles vão pela **fila** (ADR 0023):
+
+```mermaid
+sequenceDiagram
+    participant T as Tela
+    participant A as API C#
+    participant R as RabbitMQ
+    participant M as motor-fila
+    participant DB as PostgreSQL
+    T->>A: POST importacoes
+    A->>DB: grava a importação como NaFila
+    A->>R: pedido (os 2 arquivos)
+    A-->>T: 202 recebido
+    R->>M: entrega o pedido
+    M->>R: resultado
+    R->>A: entrega o resultado
+    A->>DB: grava tudo e marca Concluida
+    loop a cada 3 segundos
+        T->>A: já terminou?
+    end
+```
+
+O `motor-fila` é a mesma imagem do motor, rodando outro processo. A API também roda as **tarefas agendadas** com Hangfire (ADR 0024).
 
 ## Portas (ambiente local)
 

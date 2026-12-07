@@ -81,8 +81,24 @@
                             <td>@Formato.DataHora(importacao.CriadaEm)</td>
                             <td>@NomeDaConta(importacao.ContaBancariaId)</td>
                             <td>@importacao.ArquivoExtrato</td>
-                            <td class="numero">@importacao.Resumo.Movimentos</td>
-                            <td class="numero">@Formato.Porcentagem(importacao.Resumo.TaxaAutomatica)</td>
+                            @if (importacao.Estado == EstadoImportacao.Concluida)
+                            {
+                                <td class="numero">@importacao.Resumo.Movimentos</td>
+                                <td class="numero">@Formato.Porcentagem(importacao.Resumo.TaxaAutomatica)</td>
+                            }
+                            else
+                            {
+                                <td class="numero" colspan="2">
+                                    @if (importacao.Estado == EstadoImportacao.NaFila)
+                                    {
+                                        <span class="selo provavel">processando</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="selo duplicidade" title="@importacao.Erro">falhou</span>
+                                    }
+                                </td>
+                            }
                             <td><a href="@($"/empresas/{EmpresaId}/importacoes/{importacao.Id}")">Abrir painel</a></td>
                         </tr>
                     }
@@ -90,6 +106,36 @@
             </table>
         }
     </section>
+
+    @if (_relatorios.Count > 0)
+    {
+        <section class="cartao" id="relatorios">
+            <h2>Relatórios diários</h2>
+            <p class="discreto">Gerados toda manhã: o que entrou no dia e o que continua esperando uma pessoa.</p>
+            <table class="tabela">
+                <thead>
+                    <tr>
+                        <th>Dia</th><th class="numero">Importações</th><th class="numero">Falhas</th>
+                        <th class="numero">A confirmar</th><th class="numero">Sem par no extrato</th>
+                        <th class="numero">Sem par no financeiro</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var relatorio in _relatorios.Take(7))
+                    {
+                        <tr>
+                            <td>@Formato.Data(relatorio.Dia)</td>
+                            <td class="numero">@relatorio.Importacoes</td>
+                            <td class="numero">@relatorio.Falhas</td>
+                            <td class="numero">@relatorio.AConfirmar</td>
+                            <td class="numero">@relatorio.PendentesExtrato</td>
+                            <td class="numero">@relatorio.PendentesLancamentos</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </section>
+    }
 
     <section class="cartao">
         <h2>Contas bancárias</h2>
@@ -133,6 +179,7 @@
     private Empresa? _empresa;
     private List<Conta>? _contas;
     private List<Importacao>? _importacoes;
+    private List<RelatorioDiario> _relatorios = [];
     private Guid _contaEscolhida;
     private IBrowserFile? _extrato;
     private IBrowserFile? _lancamentos;
@@ -150,6 +197,7 @@
     {
         _contas = [.. await Api.ContasAsync(EmpresaId)];
         _importacoes = [.. await Api.ImportacoesAsync(EmpresaId)];
+        _relatorios = [.. await Api.RelatoriosAsync(EmpresaId)];
         if (_contas.Count > 0 && _contas.All(c => c.Id != _contaEscolhida))
         {
             _contaEscolhida = _contas[0].Id;

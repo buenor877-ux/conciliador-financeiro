@@ -156,6 +156,22 @@ public class PaginasTests : TesteDeTela
     }
 
     [Fact]
+    public async Task Empresa_mostra_o_que_esta_na_fila_o_que_falhou_e_os_relatorios()
+    {
+        await Logar(Perfis.Leitor);
+        var pronta = Api.Importacoes[0];
+        Api.Importacoes.Add(pronta with { Id = Guid.NewGuid(), Estado = EstadoImportacao.NaFila });
+        Api.Importacoes.Add(pronta with { Id = Guid.NewGuid(), Estado = EstadoImportacao.Falhou, Erro = "OFX vazio." });
+        Api.Relatorios.Add(new RelatorioDiario(new DateOnly(2026, 11, 5), 3, 1, 7, 8, 9, DateTimeOffset.UnixEpoch));
+
+        var pagina = Render<EmpresaPagina>(p => p.Add(x => x.EmpresaId, ApiFalsa.EmpresaId));
+
+        Assert.Contains("processando", pagina.Markup);
+        Assert.Equal("OFX vazio.", pagina.Find(".selo.duplicidade").GetAttribute("title"));
+        Assert.Contains("05/11/2026", pagina.Find("#relatorios").TextContent);
+    }
+
+    [Fact]
     public async Task Analista_cadastra_conta()
     {
         await Logar(Perfis.Analista);

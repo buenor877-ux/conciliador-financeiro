@@ -7,6 +7,7 @@ lançadas, recebimentos que não ocorreram e valores divergentes.
 
 Uso:
     uv run python -m motor.ficticio --saida ../dados_exemplo
+    uv run python -m motor.ficticio --saida ../dados_exemplo --grande 50000
 """
 
 import argparse
@@ -153,9 +154,9 @@ class GeradorDeMes:
         self.extrato.append(Linha(data, valor - self.rnd.randint(1_00, 30_00), texto_banco))
         self.gabarito.divergentes += 1
 
-    def gerar(self) -> "GeradorDeMes":
-        self.recebimentos(50)
-        self.pagamentos(30)
+    def gerar(self, recebimentos: int = 50, pagamentos: int = 30) -> "GeradorDeMes":
+        self.recebimentos(recebimentos)
+        self.pagamentos(pagamentos)
         self.despesas_fixas()
         self.problemas()
         self.extrato.sort(key=lambda linha: linha.data)
@@ -259,6 +260,16 @@ def gerar_tudo(pasta: Path, semente: int = 2026) -> dict[str, Gabarito]:
     return gabaritos
 
 
+def gerar_grande(pasta: Path, linhas: int, semente: int = 2026) -> Gabarito:
+    """Um extrato e uma planilha com cerca de `linhas` linhas, para testar a fila (Marco 6)."""
+    pasta.mkdir(parents=True, exist_ok=True)
+    recebidos = linhas * 6 // 10
+    mes = GeradorDeMes(BANCOS[2], semente).gerar(recebidos, linhas - recebidos)
+    (pasta / "extrato_grande.csv").write_bytes(extrato_csv(mes.extrato))
+    lancamentos_xlsx(mes.lancamentos, pasta / "lancamentos_grande.xlsx")
+    return mes.gabarito
+
+
 # O gerador só escreve dentro do repositório ou da pasta temporária do sistema.
 RAIZ_DO_REPOSITORIO = Path(__file__).resolve().parents[3]
 PASTAS_PERMITIDAS = (RAIZ_DO_REPOSITORIO, Path(tempfile.gettempdir()).resolve())
@@ -276,8 +287,14 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Gera dados fictícios de conciliação.")
     parser.add_argument("--saida", type=Path, default=Path("../dados_exemplo"))
     parser.add_argument("--semente", type=int, default=2026)
+    parser.add_argument(
+        "--grande", type=int, metavar="LINHAS", help="gera só um par grande em <saida>/grande"
+    )
     argumentos = parser.parse_args()
     pasta = pasta_segura(argumentos.saida)
+    if argumentos.grande:
+        print(f"grande: {gerar_grande(pasta / 'grande', argumentos.grande, argumentos.semente)}")
+        return
     for banco, gabarito in gerar_tudo(pasta, argumentos.semente).items():
         print(f"{banco}: {gabarito}")
 

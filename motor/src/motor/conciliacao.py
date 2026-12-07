@@ -10,14 +10,20 @@ Quando há mais de um candidato, vence o de descrição mais parecida e,
 no empate, o de data mais próxima.
 """
 
+from bisect import bisect_left, bisect_right
 from dataclasses import dataclass, field
+from datetime import date, timedelta
 from typing import Any
 
 import polars as pl
 from rapidfuzz import fuzz
 
 from motor.dinheiro import formatar
+from motor.leitores import ler_extrato, ler_lancamentos
 from motor.texto import normalizar
+
+# Alerta de valor divergente: quantos lançamentos de valor próximo cada movimento examina.
+MAXIMO_DE_VIZINHOS = 50
 
 
 @dataclass(frozen=True)
@@ -99,6 +105,24 @@ def conciliar(
         movimentos=_linhas(extrato),
         lancamentos=_linhas(lancamentos),
     )
+
+
+def conciliar_arquivos(
+    nome_extrato: str,
+    extrato: bytes,
+    nome_lancamentos: str,
+    lancamentos: bytes,
+    regras: Regras,
+) -> dict[str, Any]:
+    """Lê os dois arquivos e concilia. Usado pela rota HTTP e pela fila.
+
+    Arquivo em formato inválido levanta ValueError (ArquivoInvalidoError é um ValueError).
+    """
+    return conciliar(
+        ler_extrato(extrato, nome_extrato),
+        ler_lancamentos(lancamentos, nome_lancamentos),
+        regras,
+    ).para_json()
 
 
 # ---------------------------------------------------------------- pareamento
@@ -218,20 +242,62 @@ def _alertas(
 def _divergencias_de_valor(
     e_pend: pl.DataFrame, l_pend: pl.DataFrame, regras: Regras
 ) -> list[dict[str, Any]]:
-    """Mesmo pagamento (descrição parecida, data próxima) com valor diferente."""
-    if e_pend.is_empty() or l_pend.is_empty():
-        return []
-    cruzados = _com_dias(e_pend.join(l_pend, how="cross", suffix="_l"))
-    limite = pl.col("valor_l").abs() * regras.diferenca_maxima_divergencia
-    perto = cruzados.filter(
-        (pl.col("dias") <= regras.dias_tolerancia)
-        & (pl.col("valor") != pl.col("valor_l"))
-        & ((pl.col("valor") - pl.col("valor_l")).abs() <= limite)
-    )
-    candidatos = _com_similaridade(perto).filter(
-        pl.col("similaridade") >= regras.similaridade_minima
-    )
-    return _escolher(candidatos)
+    """Mesmo pagamento (descrição parecida, data próxima) com valor diferente.
+
+    Não cruza tudo com tudo: com arquivos grandes que quase não casam (ex.: o mês errado),
+    isso seriam bilhões de linhas. Para cada movimento, olha só os lançamentos dentro da
+    janela de dias e da margem de valor, e no máximo os de valor mais próximo.
+    """
+    por_data = _lancamentos_por_data(l_pend)
+    candidatos = []
+    for movimento in e_pend.iter_rows(named=True):
+        for lancamento, dias in _vizinhos(movimento, por_data, regras):
+            nota = _similaridade(movimento["norm"], lancamento["norm"])
+            if nota >= regras.similaridade_minima:
+                candidatos.append(
+                    {
+                        **movimento,
+                        "id_l": lancamento["id"],
+                        "valor_l": lancamento["valor"],
+                        "dias": dias,
+                        "similaridade": nota,
+                    }
+                )
+    return _escolher(pl.DataFrame(candidatos)) if candidatos else []
+
+
+def _lancamentos_por_data(l_pend: pl.DataFrame) -> dict[date, tuple[list[int], list[dict]]]:
+    """Para cada data: os valores em ordem crescente e as linhas na mesma ordem."""
+    por_data: dict[date, tuple[list[int], list[dict]]] = {}
+    for linha in l_pend.sort(["valor", "id"]).iter_rows(named=True):
+        valores, linhas = por_data.setdefault(linha["data"], ([], []))
+        valores.append(linha["valor"])
+        linhas.append(linha)
+    return por_data
+
+
+def _vizinhos(
+    movimento: dict[str, Any],
+    por_data: dict[date, tuple[list[int], list[dict]]],
+    regras: Regras,
+) -> list[tuple[dict[str, Any], int]]:
+    """Lançamentos perto em data e em valor (diferente), do valor mais próximo ao mais distante."""
+    valor = movimento["valor"]
+    margem = regras.diferenca_maxima_divergencia
+    # |valor - v| <= |v| * margem  ->  v fica entre valor/(1+margem) e valor/(1-margem)
+    minimo, maximo = sorted((valor / (1 + margem), valor / (1 - margem)))
+    achados = []
+    for deslocamento in range(-regras.dias_tolerancia, regras.dias_tolerancia + 1):
+        data = movimento["data"] + timedelta(days=deslocamento)
+        if data not in por_data:
+            continue
+        valores, linhas = por_data[data]
+        for linha in linhas[bisect_left(valores, minimo - 1) : bisect_right(valores, maximo + 1)]:
+            diferenca = abs(valor - linha["valor"])
+            if diferenca and diferenca <= abs(linha["valor"]) * margem:
+                achados.append((linha, abs(deslocamento), diferenca))
+    achados.sort(key=lambda a: (a[2], a[1], a[0]["id"]))
+    return [(linha, dias) for linha, dias, _ in achados[:MAXIMO_DE_VIZINHOS]]
 
 
 def _duplicidades(

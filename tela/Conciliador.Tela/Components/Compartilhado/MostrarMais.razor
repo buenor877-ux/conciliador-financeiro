@@ -1,0 +1,17 @@
+@* Listas grandes aparecem aos poucos: desenhar 50 mil linhas de uma vez travaria o navegador. *@
+
+@if (Total > Mostrando)
+{
+    <p class="discreto mostrar-mais">
+        Mostrando @Mostrando de @Total.
+        <button type="button" class="botao pequeno" @onclick="AoClicar">Mostrar mais @Math.Min(Pagina, Total - Mostrando)</button>
+    </p>
+}
+
+@code {
+    public const int Pagina = 100;
+
+    [Parameter, EditorRequired] public int Total { get; set; }
+    [Parameter, EditorRequired] public int Mostrando { get; set; }
+    [Parameter] public EventCallback AoClicar { get; set; }
+}

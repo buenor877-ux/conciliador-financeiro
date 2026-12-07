@@ -4,7 +4,15 @@ from pathlib import Path
 import pytest
 
 from motor.conciliacao import conciliar
-from motor.ficticio import BANCOS, RAIZ_DO_REPOSITORIO, GeradorDeMes, gerar_tudo, main, pasta_segura
+from motor.ficticio import (
+    BANCOS,
+    RAIZ_DO_REPOSITORIO,
+    GeradorDeMes,
+    gerar_grande,
+    gerar_tudo,
+    main,
+    pasta_segura,
+)
 from motor.leitores import ler_extrato, ler_lancamentos
 
 
@@ -61,3 +69,24 @@ def test_pasta_segura_aceita_o_repositorio_e_recusa_fora(tmp_path: Path):
     assert pasta_segura(tmp_path) == tmp_path.resolve()
     with pytest.raises(ValueError, match="fora do projeto"):
         pasta_segura(RAIZ_DO_REPOSITORIO.parent / "outro_lugar")
+
+
+def test_par_grande_para_testar_a_fila(tmp_path: Path):
+    gabarito = gerar_grande(tmp_path, 300)
+
+    extrato = ler_extrato((tmp_path / "extrato_grande.csv").read_bytes(), "extrato_grande.csv")
+    lancamentos = ler_lancamentos(
+        (tmp_path / "lancamentos_grande.xlsx").read_bytes(), "lancamentos_grande.xlsx"
+    )
+
+    assert extrato.height >= 300
+    assert lancamentos.height >= 300
+    assert gabarito.tarifas == 4
+
+
+def test_linha_de_comando_gera_o_par_grande(tmp_path: Path, monkeypatch):
+    monkeypatch.setattr("sys.argv", ["ficticio", "--saida", str(tmp_path), "--grande", "100"])
+
+    main()
+
+    assert (tmp_path / "grande" / "extrato_grande.csv").exists()

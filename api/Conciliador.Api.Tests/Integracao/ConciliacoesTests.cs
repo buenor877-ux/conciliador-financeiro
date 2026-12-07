@@ -46,6 +46,22 @@ public class ConciliacoesTests : IDisposable
     }
 
     [Fact]
+    public async Task Confirmar_todas_confirma_os_provaveis_de_uma_vez()
+    {
+        var cenario = await Preparar();
+
+        var primeira = await cenario.Analista.PostAsync($"{cenario.Rota}/conciliacoes/confirmar-todas", null);
+        var segunda = await cenario.Analista.PostAsync($"{cenario.Rota}/conciliacoes/confirmar-todas", null);
+        var inexistente = await cenario.Analista.PostAsync(
+            $"/empresas/{cenario.Empresa}/importacoes/{Guid.NewGuid()}/conciliacoes/confirmar-todas", null);
+
+        Assert.Equal(1, (await primeira.Content.ReadFromJsonAsync<ConfirmacaoEmLote>(Json.Opcoes))!.Confirmadas);
+        Assert.Equal(0, (await segunda.Content.ReadFromJsonAsync<ConfirmacaoEmLote>(Json.Opcoes))!.Confirmadas);
+        Assert.Equal(HttpStatusCode.NotFound, inexistente.StatusCode);
+        Assert.All(await Ler<ConciliacaoLinha>(cenario.Rota + "/conciliacoes"), p => Assert.Equal("Conciliada", p.Situacao));
+    }
+
+    [Fact]
     public async Task Rejeitar_um_provavel_devolve_as_duas_linhas_aos_pendentes()
     {
         var cenario = await Preparar();

@@ -34,8 +34,9 @@ docker compose up -d --build
 | http://localhost:5200 | Tela (Blazor): login, envio dos arquivos e painel da conciliação |
 | http://localhost:5100/scalar | API (C#) com documentação interativa |
 | http://localhost:8000/docs | Motor (Python) |
+| http://localhost:15672 | Painel do RabbitMQ (usuário e senha do `.env`) |
 
-**Primeiro acesso:** no `.env`, troque `JWT_CHAVE` por um valor aleatório e defina `ADMIN_EMAIL` e `ADMIN_SENHA`. Na primeira partida a API cria esse Administrador. Entre na tela com esse e-mail e senha. No Scalar, use `POST /auth/login` e cole o `token` na parte de autenticação (**Bearer**).
+**Primeiro acesso:** no `.env`, troque `JWT_CHAVE` por um valor aleatório e defina `ADMIN_EMAIL`, `ADMIN_SENHA` e `RABBITMQ_PASSWORD` (só letras e números). Na primeira partida a API cria esse Administrador. Entre na tela com esse e-mail e senha. No Scalar, use `POST /auth/login` e cole o `token` na parte de autenticação (**Bearer**).
 
 Arquivos de exemplo para importar estão em `dados_exemplo/`.
 
@@ -53,9 +54,15 @@ uv run python -m pytest
 # Gerar os dados fictícios de exemplo (pasta dados_exemplo/)
 uv run python -m motor.ficticio --saida ../dados_exemplo
 
+# Um extrato grande, para ver a fila funcionar (pasta dados_exemplo/grande/)
+uv run python -m motor.ficticio --saida ../dados_exemplo --grande 50000
+
 # API e tela (C#): testes dentro de um container, com PostgreSQL de verdade (Testcontainers)
 cd ..
 .\scripts\testar_api.ps1
+
+# Motor dentro de um container (use se o Windows bloquear alguma DLL do Python)
+.\scripts\testar_motor.ps1
 ```
 
 ## Documentação

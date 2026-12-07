@@ -1,6 +1,7 @@
 using System.Net;
 using Conciliador.Tela.Acesso;
 using Conciliador.Tela.Cliente;
+using Conciliador.Tela.Components.Compartilhado;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -41,6 +42,7 @@ public abstract class TesteDeTela : BunitContext
         JSInterop.Mode = JSRuntimeMode.Loose;
         Sessao = new SessaoDoUsuario(Armazenamento, TimeProvider.System);
         Services.AddSingleton<IClienteDaApi>(Api);
+        Services.AddSingleton(new OpcoesDoPainel(TimeSpan.FromMilliseconds(20)));
         Services.AddSingleton(Sessao);
     }
 

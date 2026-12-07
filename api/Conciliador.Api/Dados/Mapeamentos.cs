@@ -46,8 +46,12 @@ internal sealed class ImportacaoMapeamento : IEntityTypeConfiguration<Importacao
         e.HasOne(x => x.ContaBancaria).WithMany()
             .HasForeignKey(x => x.ContaBancariaId).OnDelete(DeleteBehavior.Restrict);
 
+        e.Property(x => x.Estado).HasDefaultValue(EstadoImportacao.Concluida);
+        e.Property(x => x.Erro).HasMaxLength(500);
+
         // RF06: o mesmo extrato não pode ser importado duas vezes na mesma conta.
-        e.HasIndex(x => new { x.ContaBancariaId, x.HashExtrato }).IsUnique();
+        // Uma importação que falhou não conta: o arquivo pode ser enviado de novo.
+        e.HasIndex(x => new { x.ContaBancariaId, x.HashExtrato }).IsUnique().HasFilter("estado <> 'Falhou'");
         e.HasIndex(x => new { x.EmpresaId, x.CriadaEm });
     }
 }
@@ -108,6 +112,17 @@ internal sealed class AlertaMapeamento : IEntityTypeConfiguration<Alerta>
             .HasForeignKey(x => x.ImportacaoId).OnDelete(DeleteBehavior.Cascade);
         e.HasOne<Movimento>().WithMany().HasForeignKey(x => x.MovimentoId).OnDelete(DeleteBehavior.Cascade);
         e.HasOne<Lancamento>().WithMany().HasForeignKey(x => x.LancamentoId).OnDelete(DeleteBehavior.Cascade);
+    }
+}
+
+internal sealed class RelatorioDiarioMapeamento : IEntityTypeConfiguration<RelatorioDiario>
+{
+    public void Configure(EntityTypeBuilder<RelatorioDiario> e)
+    {
+        e.ToTable("relatorios_diarios");
+        e.HasOne<Empresa>().WithMany().HasForeignKey(x => x.EmpresaId).OnDelete(DeleteBehavior.Cascade);
+        // Um relatório por empresa por dia: rodar a tarefa de novo atualiza, não duplica.
+        e.HasIndex(x => new { x.EmpresaId, x.Dia }).IsUnique();
     }
 }
 

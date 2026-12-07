@@ -43,6 +43,8 @@ public interface IClienteDaApi
     Task<IReadOnlyList<Alerta>> AlertasAsync(Guid empresaId, Guid importacaoId, CancellationToken cancelamento = default);
 
     Task ConfirmarAsync(Guid empresaId, Guid importacaoId, Guid parId, CancellationToken cancelamento = default);
+    Task<ConfirmacaoEmLote> ConfirmarTodasAsync(Guid empresaId, Guid importacaoId, CancellationToken cancelamento = default);
+    Task<IReadOnlyList<RelatorioDiario>> RelatoriosAsync(Guid empresaId, CancellationToken cancelamento = default);
     Task DesfazerAsync(Guid empresaId, Guid importacaoId, Guid parId, CancellationToken cancelamento = default);
     Task<Par> ConciliarAMaoAsync(
         Guid empresaId, Guid importacaoId, Guid movimentoId, Guid lancamentoId, CancellationToken cancelamento = default);
@@ -136,6 +138,12 @@ public sealed class ClienteDaApi(HttpClient http, IFornecedorDeToken fornecedor)
 
     public Task ConfirmarAsync(Guid empresaId, Guid importacaoId, Guid parId, CancellationToken cancelamento = default) =>
         Enviar(HttpMethod.Post, $"{Rota(empresaId, importacaoId)}/conciliacoes/{parId}/confirmar", null, cancelamento);
+
+    public Task<ConfirmacaoEmLote> ConfirmarTodasAsync(Guid empresaId, Guid importacaoId, CancellationToken cancelamento = default) =>
+        Enviar<ConfirmacaoEmLote>(HttpMethod.Post, $"{Rota(empresaId, importacaoId)}/conciliacoes/confirmar-todas", null, cancelamento);
+
+    public async Task<IReadOnlyList<RelatorioDiario>> RelatoriosAsync(Guid empresaId, CancellationToken cancelamento = default) =>
+        await Enviar<List<RelatorioDiario>>(HttpMethod.Get, $"empresas/{empresaId}/relatorios-diarios", null, cancelamento);
 
     public Task DesfazerAsync(Guid empresaId, Guid importacaoId, Guid parId, CancellationToken cancelamento = default) =>
         Enviar(HttpMethod.Delete, $"{Rota(empresaId, importacaoId)}/conciliacoes/{parId}", null, cancelamento);

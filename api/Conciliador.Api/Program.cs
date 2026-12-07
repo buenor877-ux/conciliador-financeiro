@@ -1,6 +1,8 @@
 using System.Text.Json.Serialization;
+using Conciliador.Api.Agendamento;
 using Conciliador.Api.Dados;
 using Conciliador.Api.Erros;
+using Conciliador.Api.Fila;
 using Conciliador.Api.Motor;
 using Conciliador.Api.Seguranca;
 using Conciliador.Api.Servicos;
@@ -46,6 +48,10 @@ builder.Services.AddHttpClient<IClienteMotor, ClienteMotor>(cliente =>
 });
 builder.Services.AddScoped<ServicoDeImportacao>();
 builder.Services.AddSingleton(TimeProvider.System);
+
+// Fila das importações grandes (RabbitMQ, ADR 0023) e tarefas agendadas (Hangfire, ADR 0024).
+builder.Services.AddFila(builder.Configuration);
+builder.Services.AddAgendamento(builder.Configuration);
 
 // Segurança (Marco 4): login com Identity, token JWT, perfis e acesso por empresa.
 builder.Services.AddSeguranca(builder.Configuration);
@@ -96,6 +102,7 @@ if (app.Configuration.GetValue<bool>("Banco:AplicarMigrationsAoIniciar"))
 }
 
 await app.Services.InicializarSegurancaAsync();
+app.AgendarTarefas();
 
 app.UseExceptionHandler();
 app.UseStatusCodePages();

@@ -87,15 +87,17 @@ Perfis: **Adm** = Administrador, **Ana** = Analista, **Lei** = Leitor. "Suas emp
 | GET | `/empresas`, `/empresas/{empresaId}` | lista / busca | suas empresas |
 | POST | `/empresas/{empresaId}/contas` | cadastra conta (`banco` 3 dígitos, `agencia`, `numero`, `apelido`) | Adm, Ana |
 | GET | `/empresas/{empresaId}/contas` | lista as contas | suas empresas |
-| POST | `/empresas/{empresaId}/contas/{contaId}/importacoes` | envia `Extrato` e `Lancamentos` (multipart) e concilia | Adm, Ana |
+| POST | `/empresas/{empresaId}/contas/{contaId}/importacoes` | envia `Extrato` e `Lancamentos` (multipart) e concilia: 201, ou **202** se foi para a fila | Adm, Ana |
 | GET | `/empresas/{empresaId}/importacoes` | lista as importações | suas empresas |
-| GET | `.../importacoes/{id}` | resumo | suas empresas |
+| GET | `.../importacoes/{id}` | resumo, com `estado` (`Concluida`, `NaFila`, `Falhou`) e `erro` | suas empresas |
 | GET | `.../importacoes/{id}/conciliacoes` | pares exatos, prováveis e à mão; cada par traz `valor` (extrato), `valorLancamento`, `movimentoId` e `lancamentoId` | suas empresas |
 | POST | `.../importacoes/{id}/conciliacoes/{conciliacaoId}/confirmar` | confirma um par provável (Sugerida → Conciliada); 204 | Adm, Ana |
 | DELETE | `.../importacoes/{id}/conciliacoes/{conciliacaoId}` | rejeita um provável ou desfaz um par; as linhas voltam para os pendentes; 204 | Adm, Ana |
 | POST | `.../importacoes/{id}/conciliacoes` | concilia à mão (`movimentoId`, `lancamentoId`), nível `Manual`; valores podem ser diferentes; 201 | Adm, Ana |
+| POST | `.../importacoes/{id}/conciliacoes/confirmar-todas` | confirma todos os prováveis de uma vez; devolve `confirmadas` | Adm, Ana |
 | GET | `.../importacoes/{id}/pendencias` | linhas sem par | suas empresas |
 | GET | `.../importacoes/{id}/alertas` | alertas; `resolvido` = a linha sem par já foi conciliada à mão | suas empresas |
+| GET | `/empresas/{empresaId}/relatorios-diarios` | últimos 30 relatórios diários: `dia`, `importacoes`, `falhas`, `aConfirmar`, `pendentesExtrato`, `pendentesLancamentos`, `geradoEm` | suas empresas |
 | GET | `/saude` | a API está no ar? | qualquer um |
 
 Respostas de erro no padrão **ProblemDetails** (RFC 9457):
@@ -108,4 +110,14 @@ Respostas de erro no padrão **ProblemDetails** (RFC 9457):
 | 404 | empresa, conta ou importação não existe, **ou o usuário não tem acesso à empresa** |
 | 409 | CNPJ, conta ou e-mail repetidos; extrato já importado nesta conta; par já confirmado; linha que já está em outro par |
 | 422 | o motor recusou o arquivo (ex.: OFX sem transações) |
-| 503 | o motor está fora do ar |
+| 503 | o motor ou a fila está fora do ar |
+
+## Mensagens da fila (importações grandes, ADR 0023)
+
+JSON compactado com **gzip**. O `correlation_id` da mensagem é o id da importação.
+
+| Fila | Quem publica | Quem lê | Conteúdo |
+|---|---|---|---|
+| `conciliacao.pedidos` | API | `motor-fila` | `extrato` e `lancamentos` (`nome`, `conteudo` em base64), `dias_tolerancia`, `similaridade_minima` |
+| `conciliacao.resultados` | `motor-fila` | API | `{"situacao": "ok", "resultado": ...}` (o mesmo JSON do `POST /conciliar`) ou `{"situacao": "erro", "erro": "..."}` |
+| `conciliacao.mortas` | RabbitMQ | API | mensagens que falharam 3 vezes; a importação vira `Falhou` |

@@ -16,13 +16,15 @@ public sealed class ImportacoesController(ConciliadorDbContext banco, ConsultasD
     : ControllerBase
 {
     /// <summary>
-    /// Envia o extrato e os lançamentos. A API manda os dois ao motor, grava o resultado e devolve o resumo.
+    /// Envia o extrato e os lançamentos. Arquivos pequenos: a API manda os dois ao motor, grava o resultado
+    /// e devolve o resumo (201). Arquivos grandes vão para a fila (202, estado NaFila): consulte o resumo depois.
     /// O mesmo extrato não pode ser importado duas vezes na mesma conta (RF06). Administrador ou Analista.
     /// </summary>
     [HttpPost("contas/{contaId:guid}/importacoes")]
     [Authorize(Policy = Perfis.PoliticaPodeEditar)]
     [Consumes("multipart/form-data")]
     [ProducesResponseType<ImportacaoResposta>(StatusCodes.Status201Created)]
+    [ProducesResponseType<ImportacaoResposta>(StatusCodes.Status202Accepted)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
@@ -43,6 +45,10 @@ public sealed class ImportacoesController(ConciliadorDbContext banco, ConsultasD
                 statusCode: StatusCodes.Status409Conflict,
                 title: "Este extrato já foi importado nesta conta.",
                 detail: $"Importação existente: {resultado.ImportacaoExistente}"),
+            SituacaoImportacao.Enfileirada => AcceptedAtAction(
+                nameof(Obter),
+                new { empresaId, id = resultado.Importacao!.Id },
+                ImportacaoResposta.De(resultado.Importacao)),
             _ => CreatedAtAction(
                 nameof(Obter),
                 new { empresaId, id = resultado.Importacao!.Id },
