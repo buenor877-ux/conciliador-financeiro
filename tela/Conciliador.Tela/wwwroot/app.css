@@ -144,6 +144,9 @@ input:focus, select:focus { outline: 2px solid var(--primaria); outline-offset: 
 .lista-alertas { list-style: none; padding: 0; margin: 0; }
 .lista-alertas li { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: baseline; padding: 0.6rem 0; border-bottom: 1px solid var(--borda); }
 .lista-alertas li.resolvido { opacity: 0.6; }
+.explicacao { flex-basis: 100%; border-left: 3px solid var(--borda); padding: 0.1rem 0 0.1rem 0.8rem; }
+.explicacao p { margin: 0.3rem 0; }
+.explicacao pre { white-space: pre-wrap; font-size: 0.85rem; }
 
 /* Erro inesperado do Blazor */
 #blazor-error-ui {

@@ -43,6 +43,37 @@ public class ClienteMotorTests
         new ParametrosConciliacao(2, 75.5m),
         CancellationToken.None);
 
+    private static readonly PedidoDeExplicacao Divergencia =
+        new("valor_divergente", new DateOnly(2026, 11, 5), -1234.50m, -1200.00m, "PAGTO LOPES");
+
+    [Fact]
+    public async Task Explicar_manda_os_valores_como_texto_e_le_a_resposta()
+    {
+        var (cliente, rede) = Criar(
+            HttpStatusCode.OK,
+            """{"explicacao": "Confira.", "enviado_para_ia": "PAGTO [NOME_1]", "etiqueta_alterada": true}""");
+
+        var resposta = await cliente.ExplicarAsync(Divergencia, CancellationToken.None);
+
+        Assert.Equal(new ExplicacaoDoMotor("Confira.", "PAGTO [NOME_1]", true), resposta);
+        Assert.Equal("http://motor:8000/explicar", rede.Pedido!.RequestUri!.ToString());
+        Assert.Contains("\"valor\":\"-1234.50\"", rede.CorpoDoPedido);
+        Assert.Contains("\"valor_lancamento\":\"-1200.00\"", rede.CorpoDoPedido);
+    }
+
+    [Theory]
+    [InlineData(HttpStatusCode.ServiceUnavailable)]
+    [InlineData(HttpStatusCode.BadGateway)]
+    public async Task Explicar_repassa_o_motivo_quando_o_assistente_falha(HttpStatusCode status)
+    {
+        var (cliente, _) = Criar(status, """{"detail": "Falta a chave."}""");
+
+        var erro = await Assert.ThrowsAsync<AssistenteIndisponivelException>(
+            () => cliente.ExplicarAsync(Divergencia, CancellationToken.None));
+
+        Assert.Equal("Falta a chave.", erro.Message);
+    }
+
     private const string RespostaReal = """
         {
           "resumo": {"movimentos_extrato": 2, "lancamentos": 1, "exatos": 1, "provaveis": 0,

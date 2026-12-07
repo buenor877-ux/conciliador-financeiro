@@ -63,6 +63,10 @@ services:
   motor:
     build: ./motor
     container_name: conciliador-motor
+    environment:
+      # Assistente com IA (ADR 0029). Sem a chave, só o assistente fica desligado.
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODELO: ${GEMINI_MODELO:-}
     ports:
       - "8000:8000"
     healthcheck:

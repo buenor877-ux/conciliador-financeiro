@@ -107,6 +107,7 @@ Perfis: **Adm** = Administrador, **Ana** = Analista, **Lei** = Leitor. "Suas emp
 | GET | `/empresas/{empresaId}/fechamentos/resumo?mes=AAAA-MM` | totais do mês, por conta e por categoria; sem `mes`, o mais recente | suas empresas |
 | GET | `/empresas/{empresaId}/fechamentos/excel?mes=AAAA-MM` | planilha com o resumo e todas as linhas; 422 acima de 100 mil linhas | suas empresas |
 | GET | `/empresas/{empresaId}/fechamentos/pdf?mes=AAAA-MM` | PDF com o resumo e as pendências (até 500 linhas por lista) | suas empresas |
+| POST | `/empresas/{empresaId}/importacoes/{id}/alertas/{alertaId}/explicacao` | o assistente explica o alerta (dados pessoais mascarados); 503 sem a chave do Gemini | Administrador, Analista |
 | GET | `/empresas/{empresaId}/painel` | `endereco` assinado do painel do Metabase (30 minutos); nulo se indisponível | suas empresas |
 | GET | `/empresas/{empresaId}/categorias` | lista as categorias | suas empresas |
 | POST | `/empresas/{empresaId}/categorias` | cria categoria (`nome`) | Adm, Ana |

@@ -18,6 +18,7 @@ public sealed class TratadorDeErros(IProblemDetailsService problemas, ILogger<Tr
         {
             ArquivoRecusadoException => (StatusCodes.Status422UnprocessableEntity, "Arquivo recusado pelo motor"),
             MotorIndisponivelException => (StatusCodes.Status503ServiceUnavailable, "Motor de conciliação indisponível"),
+            AssistenteIndisponivelException => (StatusCodes.Status503ServiceUnavailable, "Assistente de IA indisponível"),
             FilaIndisponivelException => (StatusCodes.Status503ServiceUnavailable, "Fila de processamento indisponível"),
             _ => (0, string.Empty),
         };

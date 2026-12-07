@@ -20,7 +20,15 @@ public interface IClienteMotor
 
     /// <summary>O fechamento do mês em .xlsx (RF11).</summary>
     Task<byte[]> PlanilhaDoFechamentoAsync(Fechamento fechamento, CancellationToken cancelamento);
+
+    /// <summary>Explicação de uma divergência pela IA, com os dados pessoais escondidos (RF17).</summary>
+    Task<ExplicacaoDoMotor> ExplicarAsync(PedidoDeExplicacao pedido, CancellationToken cancelamento);
 }
+
+public sealed record PedidoDeExplicacao(
+    string Tipo, DateOnly Data, decimal Valor, decimal? ValorLancamento, string Descricao);
+
+public sealed record ExplicacaoDoMotor(string Explicacao, string EnviadoParaIa, bool EtiquetaAlterada);
 
 public sealed record ExemploCorrigido(string Descricao, bool Entrada, string Categoria);
 
@@ -39,6 +47,8 @@ public sealed record RespostaDeCategorias(IReadOnlyList<SugestaoDoMotor> Sugesto
 /// </summary>
 public sealed class ClienteMotor(HttpClient http) : IClienteMotor
 {
+    private const string Explicar = "explicar";
+
     internal static readonly JsonSerializerOptions OpcoesJson = new()
     {
         PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower,
@@ -84,6 +94,12 @@ public sealed class ClienteMotor(HttpClient http) : IClienteMotor
         return await resposta.Content.ReadAsByteArrayAsync(cancelamento);
     }
 
+    public async Task<ExplicacaoDoMotor> ExplicarAsync(PedidoDeExplicacao pedido, CancellationToken cancelamento)
+    {
+        using var corpo = JsonContent.Create(pedido, options: NumerosComoTexto);
+        return await EnviarAsync<ExplicacaoDoMotor>(Explicar, corpo, cancelamento);
+    }
+
     private async Task<T> EnviarAsync<T>(string endereco, HttpContent corpo, CancellationToken cancelamento)
     {
         using var resposta = await PublicarAsync(endereco, corpo, cancelamento);
@@ -116,6 +132,13 @@ public sealed class ClienteMotor(HttpClient http) : IClienteMotor
 
         using (resposta)
         {
+            // No assistente, o motor diz o que houve (sem chave, IA fora do ar): a mensagem segue para a tela.
+            if (endereco == Explicar
+                && resposta.StatusCode is HttpStatusCode.BadGateway or HttpStatusCode.ServiceUnavailable)
+            {
+                throw new AssistenteIndisponivelException(await LerDetalhe(resposta, cancelamento));
+            }
+
             if (resposta.StatusCode is HttpStatusCode.UnprocessableEntity
                 or HttpStatusCode.RequestEntityTooLarge)
             {

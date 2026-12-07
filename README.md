@@ -41,6 +41,8 @@ docker compose up -d --build
 
 **Painéis:** preencha também as 5 linhas `METABASE_...` do `.env` (o `.env.example` mostra como). Na primeira subida o Metabase leva vários minutos para ficar pronto. Ele pede cerca de 1 GB de memória do Docker.
 
+**Assistente com IA (opcional):** coloque uma chave do Gemini em `GEMINI_API_KEY` no `.env`. Os dados pessoais são mascarados pelo PrivaIA antes de sair.
+
 Arquivos de exemplo para importar estão em `dados_exemplo/`.
 
 ## Como desenvolver

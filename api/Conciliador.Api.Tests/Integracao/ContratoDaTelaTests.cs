@@ -96,6 +96,25 @@ public class ContratoDaTelaTests(FabricaDaApi fabrica) : IDisposable
     }
 
     [Fact]
+    public async Task Explicacao_da_ia_pelo_cliente_da_tela()
+    {
+        fabrica.Motor.Restaurar();
+        var api = Cliente();
+        _token.Token = (await api.EntrarAsync(FabricaDaApi.EmailAdmin, fabrica.SenhaAdmin)).Token;
+        var empresa = await api.CriarEmpresaAsync("Assistente Ltda", DadosDeTeste.NovoCnpj());
+        var conta = await api.CriarContaAsync(empresa.Id, new DaTela.NovaConta("341", "1234", "44444-4", null));
+        var importacao = await api.ImportarAsync(
+            empresa.Id, conta.Id,
+            Arquivo("extrato.ofx", "OFX " + Guid.NewGuid()), Arquivo("lancamentos.csv", "data;valor"), 3, 60);
+        var alerta = (await api.AlertasAsync(empresa.Id, importacao.Id))[0];
+
+        var explicacao = await api.ExplicarAlertaAsync(empresa.Id, importacao.Id, alerta.Id);
+
+        Assert.Equal("Confira a tarifa no banco.", explicacao.Explicacao);
+        Assert.False(explicacao.EtiquetaAlterada);
+    }
+
+    [Fact]
     public async Task Categorias_e_regras_pelo_cliente_da_tela()
     {
         fabrica.Motor.Restaurar();
