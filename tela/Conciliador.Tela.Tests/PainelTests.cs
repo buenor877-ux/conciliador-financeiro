@@ -54,7 +54,7 @@ public class PainelTests : TesteDeTela
     }
 
     [Fact]
-    public async Task Confirmar_todos_confirma_cada_provavel()
+    public async Task Confirmar_todos_faz_um_pedido_so()
     {
         await Logar(Perfis.Administrador);
         var painel = AbrirPainel();
@@ -62,7 +62,59 @@ public class PainelTests : TesteDeTela
         painel.Find("#confirmar-todos").Click();
 
         Assert.Single(Api.Chamadas, c => c.StartsWith("confirmar"));
+        Assert.Contains("confirmar todas", Api.Chamadas);
         Assert.Contains("1 pares confirmados.", painel.Markup);
+        Assert.Equal("0", painel.Find("#total-a-confirmar strong").TextContent);
+    }
+
+    [Fact]
+    public async Task Importacao_na_fila_mostra_processando_e_atualiza_sozinha()
+    {
+        await Logar(Perfis.Analista);
+        var pronta = Api.Importacoes[0];
+        Api.Importacoes[0] = pronta with { Estado = EstadoImportacao.NaFila };
+
+        var painel = AbrirPainel();
+
+        Assert.Contains("Processando em segundo plano", painel.Find("#processando").TextContent);
+        Assert.Empty(painel.FindAll("#total-conciliados"));
+        Assert.DoesNotContain("pares", Api.Chamadas);
+
+        Api.Importacoes[0] = pronta; // o motor terminou
+
+        painel.WaitForAssertion(() => Assert.Equal("1", painel.Find("#total-conciliados strong").TextContent));
+        Assert.Empty(painel.FindAll("#processando"));
+    }
+
+    [Fact]
+    public async Task Importacao_que_falhou_mostra_o_motivo()
+    {
+        await Logar(Perfis.Analista);
+        Api.Importacoes[0] = Api.Importacoes[0] with { Estado = EstadoImportacao.Falhou, Erro = "OFX sem transações." };
+
+        var painel = AbrirPainel();
+
+        Assert.Contains("OFX sem transações.", painel.Find("#falhou").TextContent);
+        Assert.Empty(painel.FindAll("#total-conciliados"));
+    }
+
+    [Fact]
+    public async Task Listas_grandes_aparecem_de_cem_em_cem()
+    {
+        await Logar(Perfis.Analista);
+        Api.Pendencias.Clear();
+        Api.Pendencias.AddRange(Enumerable.Range(1, 250).Select(n =>
+            new Pendencia(Pendencia.DoExtrato, Guid.NewGuid(), $"E{n}", new DateOnly(2026, 11, 5), -n, $"LINHA {n}")));
+        var painel = AbrirPainel();
+        painel.Find("#aba-pendentes").Click();
+
+        Assert.Equal(100, painel.FindAll("table.pendentes tbody tr").Count);
+        Assert.Contains("Mostrando 100 de 250", painel.Markup);
+
+        painel.Find(".mostrar-mais button").Click();
+
+        Assert.Equal(200, painel.FindAll("table.pendentes tbody tr").Count);
+        Assert.Equal("250", painel.Find("#total-pendentes-extrato strong").TextContent);
     }
 
     [Fact]

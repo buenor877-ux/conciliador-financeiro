@@ -1,6 +1,7 @@
 using Conciliador.Tela.Acesso;
 using Conciliador.Tela.Cliente;
 using Conciliador.Tela.Components;
+using Conciliador.Tela.Components.Compartilhado;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -10,6 +11,7 @@ builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();
 
 builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddSingleton(new OpcoesDoPainel(TimeSpan.FromSeconds(3)));
 builder.Services.AddScoped<IArmazenamentoDaSessao, ArmazenamentoProtegido>();
 builder.Services.AddScoped<SessaoDoUsuario>();
 builder.Services.AddScoped<IFornecedorDeToken>(servicos => servicos.GetRequiredService<SessaoDoUsuario>());

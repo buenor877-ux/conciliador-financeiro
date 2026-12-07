@@ -70,9 +70,10 @@ Cada marco é entregue em uma branch com pull request, passa no CI e no SonarClo
 **Pronto quando:** dá para fazer uma conciliação completa só pela tela.
 
 ## Marco 6. Processamento em fila
-- [ ] RabbitMQ no Docker Compose
-- [ ] Importações grandes vão para a fila; o motor consome
-- [ ] Hangfire com uma tarefa agendada (relatório diário)
+- [x] RabbitMQ no Docker Compose
+- [x] Importações grandes vão para a fila; o motor consome
+- [x] Hangfire com uma tarefa agendada (relatório diário)
+- [x] Extra: limpeza de importações presas, confirmação em lote e listas em páginas de 100 (ADRs 0023 e 0024)
 
 **Pronto quando:** um extrato de 50 mil linhas não trava a tela.
 

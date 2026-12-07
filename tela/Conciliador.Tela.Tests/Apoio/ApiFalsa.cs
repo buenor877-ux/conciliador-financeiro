@@ -139,6 +139,23 @@ public sealed class ApiFalsa : IClienteDaApi
             Pares[indice] = Pares[indice] with { Situacao = Situacao.Conciliada };
         });
 
+    public Task<ConfirmacaoEmLote> ConfirmarTodasAsync(Guid empresaId, Guid importacaoId, CancellationToken cancelamento = default)
+    {
+        var sugeridos = Pares.Count(p => p.Situacao == Situacao.Sugerida);
+        return Responder("confirmar todas", new ConfirmacaoEmLote(sugeridos), () =>
+        {
+            for (var i = 0; i < Pares.Count; i++)
+            {
+                Pares[i] = Pares[i] with { Situacao = Situacao.Conciliada };
+            }
+        });
+    }
+
+    public List<RelatorioDiario> Relatorios { get; } = [];
+
+    public async Task<IReadOnlyList<RelatorioDiario>> RelatoriosAsync(Guid empresaId, CancellationToken cancelamento = default) =>
+        await Responder("relatorios", Relatorios.ToList());
+
     public Task DesfazerAsync(Guid empresaId, Guid importacaoId, Guid parId, CancellationToken cancelamento = default) =>
         Responder($"desfazer {parId}", true, () => Pares.RemoveAll(p => p.Id == parId));
 

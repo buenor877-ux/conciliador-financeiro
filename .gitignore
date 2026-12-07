@@ -498,3 +498,6 @@ htmlcov/
 
 # ---- Anotações pessoais ----
 COLA.md
+
+# ---- Arquivos grandes gerados para testar a fila (Marco 6) ----
+dados_exemplo/grande/

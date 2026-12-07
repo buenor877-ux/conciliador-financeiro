@@ -1,6 +1,17 @@
 namespace Conciliador.Api.Dominio;
 
 /// <summary>
+/// Onde a importação está. As pequenas nascem Concluida; as grandes passam pela fila (ADR 0023).
+/// Concluida é o primeiro valor: é também o padrão da coluna no banco.
+/// </summary>
+public enum EstadoImportacao
+{
+    Concluida,
+    NaFila,
+    Falhou,
+}
+
+/// <summary>
 /// Um envio de extrato + lançamentos e o resultado da conciliação feita pelo motor.
 /// O par (conta, hash do extrato) é único: o mesmo arquivo não entra duas vezes (RF06).
 /// </summary>
@@ -22,6 +33,11 @@ public class Importacao
     // Regras usadas nesta conciliação
     public int DiasTolerancia { get; init; }
     public decimal SimilaridadeMinima { get; init; }
+
+    public EstadoImportacao Estado { get; set; }
+
+    /// <summary>Por que falhou, em português, para mostrar na tela. Vazio nos outros estados.</summary>
+    public string? Erro { get; set; }
 
     // Resumo devolvido pelo motor
     public int TotalMovimentos { get; set; }

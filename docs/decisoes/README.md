@@ -26,6 +26,8 @@ Um **ADR** (Architecture Decision Record) registra **uma decisão**: o contexto,
 | [0020](0020-perfis-e-acesso-por-empresa.md) | Perfis, acesso por empresa (404 para quem é de fora) e JWT HS256 |
 | [0021](0021-auditoria-somente-inclusao.md) | Auditoria explícita, na mesma transação e somente inclusão |
 | [0022](0022-tela-blazor-server.md) | Tela em Blazor Server, token só no servidor e testes de contrato |
+| [0023](0023-fila-rabbitmq.md) | Importações grandes pela fila (RabbitMQ) |
+| [0024](0024-tarefas-agendadas-hangfire.md) | Tarefas agendadas com Hangfire |
 
 ## Como escrever um novo ADR
 Copie um existente, use o próximo número e preencha: **Contexto**, **Decisão**, **Alternativas consideradas**, **Consequências**. Uma decisão nunca é apagada: se mudar, cria-se um ADR novo que **substitui** o antigo.

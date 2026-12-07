@@ -111,3 +111,22 @@ def test_tabelas_vazias():
     r = conciliar(tabela(), tabela())
     assert r.resumo()["taxa_automatica"] == 0.0
     assert r.para_json()["pares"] == []
+
+
+def test_divergencia_escolhe_o_valor_mais_proximo_entre_muitos():
+    lancamentos = [
+        (f"l{n}", dia(10), -100000 - n * 100, "Pagamento fornecedor Pires")
+        for n in range(80, 0, -1)
+    ]
+
+    r = conciliar(tabela(("e1", dia(10), -100000, "PAGTO PIRES")), tabela(*lancamentos))
+
+    alerta = next(a for a in r.alertas if a["tipo"] == "valor_divergente")
+    assert alerta["lancamento_id"] == "l1"
+
+
+def test_valor_parecido_mas_longe_na_data_nao_e_divergencia():
+    r = conciliar(tabela(("e1", dia(20), -100600, "PAGTO PIRES")),
+                  tabela(("l1", dia(10), -100000, "Pagamento fornecedor Pires")))  # fmt: skip
+
+    assert {a["tipo"] for a in r.alertas} == {"sem_lancamento", "sem_movimento"}

@@ -7,6 +7,7 @@
 #   Tela (Blazor): http://localhost:5200
 #   API + documentação (Scalar): http://localhost:5100/scalar
 #   Motor (documentação do FastAPI): http://localhost:8000/docs
+#   RabbitMQ (painel das filas): http://localhost:15672 (usuário e senha do .env)
 
 services:
   postgres:
@@ -25,6 +26,37 @@ services:
       interval: 5s
       timeout: 3s
       retries: 10
+    restart: unless-stopped
+
+  rabbitmq:
+    image: rabbitmq:4-management-alpine
+    container_name: conciliador-rabbitmq
+    # O RabbitMQ guarda os dados numa pasta com o nome da máquina: o nome precisa ser fixo.
+    hostname: rabbitmq
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:?defina RABBITMQ_USER no .env}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:?defina RABBITMQ_PASSWORD no .env}
+    ports:
+      - "127.0.0.1:15672:15672" # painel, só nesta máquina
+    volumes:
+      - dados_rabbitmq:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "check_port_connectivity"]
+      interval: 10s
+      timeout: 10s
+      retries: 12
+    restart: unless-stopped
+
+  # O mesmo motor, consumindo a fila das importações grandes.
+  motor-fila:
+    build: ./motor
+    container_name: conciliador-motor-fila
+    command: ["/app/.venv/bin/python", "-m", "motor.fila"]
+    environment:
+      RABBITMQ_URL: "amqp://${RABBITMQ_USER}:${RABBITMQ_PASSWORD}@rabbitmq:5672/%2F"
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
     restart: unless-stopped
 
   motor:
@@ -47,6 +79,9 @@ services:
       ASPNETCORE_ENVIRONMENT: Development
       ConnectionStrings__Conciliador: "Host=postgres;Port=5432;Database=${POSTGRES_DB};Username=${POSTGRES_USER};Password=${POSTGRES_PASSWORD}"
       Motor__Url: http://motor:8000/
+      # Importações grandes vão para a fila; tarefas agendadas ligadas.
+      Fila__Url: "amqp://${RABBITMQ_USER}:${RABBITMQ_PASSWORD}@rabbitmq:5672/%2F"
+      Agendamento__Ligado: "true"
       # Segredo que assina os tokens de login (JWT). Sem ele a API não sobe.
       Jwt__Chave: ${JWT_CHAVE:?defina JWT_CHAVE no .env (pelo menos 32 caracteres)}
       # Primeiro Administrador: criado só se o banco não tiver nenhum usuário.
@@ -60,6 +95,8 @@ services:
       postgres:
         condition: service_healthy
       motor:
+        condition: service_healthy
+      rabbitmq:
         condition: service_healthy
     restart: unless-stopped
 
@@ -78,3 +115,4 @@ services:
 
 volumes:
   dados_postgres:
+  dados_rabbitmq:

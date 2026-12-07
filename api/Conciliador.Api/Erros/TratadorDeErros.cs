@@ -1,3 +1,4 @@
+using Conciliador.Api.Fila;
 using Conciliador.Api.Motor;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
@@ -5,7 +6,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace Conciliador.Api.Erros;
 
 /// <summary>
-/// Converte os erros do motor em respostas HTTP no padrão ProblemDetails (RFC 9457).
+/// Converte os erros do motor e da fila em respostas HTTP no padrão ProblemDetails (RFC 9457).
 /// Outros erros seguem para o tratamento padrão (500, sem detalhes internos).
 /// </summary>
 public sealed class TratadorDeErros(IProblemDetailsService problemas, ILogger<TratadorDeErros> log)
@@ -17,6 +18,7 @@ public sealed class TratadorDeErros(IProblemDetailsService problemas, ILogger<Tr
         {
             ArquivoRecusadoException => (StatusCodes.Status422UnprocessableEntity, "Arquivo recusado pelo motor"),
             MotorIndisponivelException => (StatusCodes.Status503ServiceUnavailable, "Motor de conciliação indisponível"),
+            FilaIndisponivelException => (StatusCodes.Status503ServiceUnavailable, "Fila de processamento indisponível"),
             _ => (0, string.Empty),
         };
         if (status == 0)

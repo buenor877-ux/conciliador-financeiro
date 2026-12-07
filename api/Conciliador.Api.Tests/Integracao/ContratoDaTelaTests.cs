@@ -45,10 +45,13 @@ public class ContratoDaTelaTests(FabricaDaApi fabrica) : IDisposable
         Assert.Contains(await api.ImportacoesAsync(empresa.Id), i => i.Id == importacao.Id);
 
         // 3. Painel: confirmar o provável e conciliar à mão os pendentes
+        Assert.Equal(DaTela.EstadoImportacao.Concluida, importacao.Estado);
+        Assert.Empty(await api.RelatoriosAsync(empresa.Id));
         var pares = await api.ParesAsync(empresa.Id, importacao.Id);
         var provavel = Assert.Single(pares, p => p.Situacao == DaTela.Situacao.Sugerida);
         Assert.Equal(DaTela.Nivel.Provavel, provavel.Nivel);
         await api.ConfirmarAsync(empresa.Id, importacao.Id, provavel.Id);
+        Assert.Equal(0, (await api.ConfirmarTodasAsync(empresa.Id, importacao.Id)).Confirmadas);
 
         var pendencias = await api.PendenciasAsync(empresa.Id, importacao.Id);
         var movimento = Assert.Single(pendencias, p => p.EhDoExtrato);

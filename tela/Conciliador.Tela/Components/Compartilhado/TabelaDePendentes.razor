@@ -17,7 +17,7 @@ else
             </tr>
         </thead>
         <tbody>
-            @foreach (var linha in Linhas)
+            @foreach (var linha in Linhas.Take(_limite))
             {
                 var escolhida = linha.Id == Escolhida;
                 <tr class="@(escolhida ? "escolhida" : "")" id="@($"{Nome}-{linha.Id}")">
@@ -35,9 +35,12 @@ else
             }
         </tbody>
     </table>
+    <MostrarMais Total="Linhas.Count" Mostrando="_limite" AoClicar="() => _limite += MostrarMais.Pagina" />
 }
 
 @code {
+    private int _limite = MostrarMais.Pagina;
+
     [Parameter, EditorRequired] public List<Pendencia> Linhas { get; set; } = [];
     [Parameter] public Guid? Escolhida { get; set; }
     [Parameter] public EventCallback<Guid> AoEscolher { get; set; }

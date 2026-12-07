@@ -1,5 +1,6 @@
 using System.Net.Http.Headers;
 using System.Security.Cryptography;
+using Conciliador.Api.Fila;
 using Conciliador.Api.Motor;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -25,6 +26,9 @@ public sealed class FabricaDaApi : WebApplicationFactory<Program>, IAsyncLifetim
     private string _tokenAdmin = string.Empty;
 
     public MotorFalso Motor { get; } = new();
+
+    /// <summary>Desligada por padrão: as importações são processadas na hora.</summary>
+    public FilaFalsa Fila { get; } = new();
 
     /// <summary>Chave de assinatura do JWT usada nesta execução (os testes de token precisam dela).</summary>
     public string ChaveJwt { get; } = Convert.ToBase64String(RandomNumberGenerator.GetBytes(48));
@@ -62,7 +66,11 @@ public sealed class FabricaDaApi : WebApplicationFactory<Program>, IAsyncLifetim
         builder.UseSetting("Jwt:Chave", ChaveJwt);
         builder.UseSetting("Seguranca:AdminInicial:Email", EmailAdmin);
         builder.UseSetting("Seguranca:AdminInicial:Senha", SenhaAdmin);
-        builder.ConfigureTestServices(servicos => servicos.AddSingleton<IClienteMotor>(Motor));
+        builder.ConfigureTestServices(servicos =>
+        {
+            servicos.AddSingleton<IClienteMotor>(Motor);
+            servicos.AddSingleton<IFilaDeConciliacao>(Fila);
+        });
     }
 }
 

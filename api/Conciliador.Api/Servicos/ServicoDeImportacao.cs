@@ -2,6 +2,7 @@ using System.Security.Cryptography;
 using Conciliador.Api.Contratos;
 using Conciliador.Api.Dados;
 using Conciliador.Api.Dominio;
+using Conciliador.Api.Fila;
 using Conciliador.Api.Motor;
 using Conciliador.Api.Seguranca;
 using Microsoft.EntityFrameworkCore;
@@ -12,6 +13,7 @@ namespace Conciliador.Api.Servicos;
 public enum SituacaoImportacao
 {
     Criada,
+    Enfileirada,
     ContaNaoEncontrada,
     Duplicada,
 }
@@ -22,11 +24,13 @@ public sealed record ResultadoImportacao(SituacaoImportacao Situacao, Importacao
 /// Fluxo de uma importação (docs/03_arquitetura.md):
 /// 1. confere a conta; 2. recusa extrato repetido (RF06); 3. manda os arquivos ao motor;
 /// 4. grava movimentos, lançamentos, conciliações e alertas numa única transação.
+/// Arquivos grandes pulam o passo 3: vão para a fila, e o ProcessadorDaFila grava o resultado depois.
 /// Só a API grava no banco: o motor apenas calcula.
 /// </summary>
 public sealed partial class ServicoDeImportacao(
     ConciliadorDbContext banco,
     IClienteMotor motor,
+    IFilaDeConciliacao fila,
     Auditor auditor,
     TimeProvider relogio,
     ILogger<ServicoDeImportacao> log)
@@ -51,16 +55,35 @@ public sealed partial class ServicoDeImportacao(
             return new(SituacaoImportacao.Duplicada, ImportacaoExistente: existente);
         }
 
-        var resposta = await motor.ConciliarAsync(
-            extrato, lancamentos,
-            new ParametrosConciliacao(pedido.DiasTolerancia, pedido.SimilaridadeMinima),
-            cancelamento);
+        var importacao = new Importacao
+        {
+            EmpresaId = empresaId,
+            ContaBancariaId = contaId,
+            ArquivoExtrato = MontadorDeImportacao.Cortar(extrato.Nome, 255),
+            ArquivoLancamentos = MontadorDeImportacao.Cortar(lancamentos.Nome, 255),
+            HashExtrato = hashExtrato,
+            HashLancamentos = Hash(lancamentos.Conteudo),
+            DiasTolerancia = pedido.DiasTolerancia,
+            SimilaridadeMinima = pedido.SimilaridadeMinima,
+            CriadaEm = relogio.Agora(),
+        };
+        var parametros = new ParametrosConciliacao(pedido.DiasTolerancia, pedido.SimilaridadeMinima);
 
-        var importacao = Montar(empresaId, contaId, pedido, extrato, lancamentos, hashExtrato, resposta);
+        // Arquivo grande: não faz a pessoa esperar. O resultado chega pela fila (ADR 0023).
+        if (fila.Aceita(extrato.Conteudo.LongLength + lancamentos.Conteudo.LongLength))
+        {
+            importacao.Estado = EstadoImportacao.NaFila;
+        }
+        else
+        {
+            var resposta = await motor.ConciliarAsync(extrato, lancamentos, parametros, cancelamento);
+            banco.AddRange(MontadorDeImportacao.Preencher(importacao, resposta, importacao.CriadaEm));
+        }
+
         banco.Importacoes.Add(importacao);
         auditor.Registrar(
             AcoesDeAuditoria.ImportacaoCriada, empresaId, importacao.Id,
-            Cortar($"{importacao.ArquivoExtrato} + {importacao.ArquivoLancamentos}", 500));
+            MontadorDeImportacao.Cortar($"{importacao.ArquivoExtrato} + {importacao.ArquivoLancamentos}", 500));
         try
         {
             await banco.SaveChangesAsync(cancelamento);
@@ -73,10 +96,36 @@ public sealed partial class ServicoDeImportacao(
             return new(SituacaoImportacao.Duplicada, ImportacaoExistente: repetida);
         }
 
+        if (importacao.Estado == EstadoImportacao.NaFila)
+        {
+            await PublicarAsync(importacao, new PedidoNaFila(extrato, lancamentos, parametros.DiasTolerancia, parametros.SimilaridadeMinima), cancelamento);
+            LogImportacaoNaFila(log, importacao.Id, empresaId);
+            return new(SituacaoImportacao.Enfileirada, importacao);
+        }
+
         LogImportacaoGravada(
             log, importacao.Id, empresaId, importacao.TotalMovimentos, importacao.Exatos,
             importacao.Provaveis, importacao.TotalAlertas);
         return new(SituacaoImportacao.Criada, importacao);
+    }
+
+    /// <summary>
+    /// Publica depois de gravar: assim o resultado sempre encontra a importação no banco.
+    /// Se a fila estiver fora do ar, a importação fica como Falhou e o arquivo pode ser reenviado.
+    /// </summary>
+    private async Task PublicarAsync(Importacao importacao, PedidoNaFila pedido, CancellationToken cancelamento)
+    {
+        try
+        {
+            await fila.PublicarAsync(importacao.Id, pedido, cancelamento);
+        }
+        catch (FilaIndisponivelException)
+        {
+            importacao.Estado = EstadoImportacao.Falhou;
+            importacao.Erro = "Não foi possível colocar o arquivo na fila. Envie de novo.";
+            await banco.SaveChangesAsync(CancellationToken.None);
+            throw;
+        }
     }
 
     /// <summary>
@@ -87,117 +136,17 @@ public sealed partial class ServicoDeImportacao(
     private static partial void LogImportacaoGravada(
         ILogger log, Guid importacaoId, Guid empresaId, int movimentos, int exatos, int provaveis, int alertas);
 
+    [LoggerMessage(Level = LogLevel.Information, Message = "Importação {ImportacaoId} da empresa {EmpresaId} foi para a fila")]
+    private static partial void LogImportacaoNaFila(ILogger log, Guid importacaoId, Guid empresaId);
+
     private static bool ViolouIndiceUnico(DbUpdateException erro) =>
         erro.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation };
 
     private Task<Guid?> IdDaImportacaoRepetida(Guid contaId, string hashExtrato, CancellationToken cancelamento) =>
         banco.Importacoes
-            .Where(i => i.ContaBancariaId == contaId && i.HashExtrato == hashExtrato)
+            .Where(i => i.ContaBancariaId == contaId && i.HashExtrato == hashExtrato && i.Estado != EstadoImportacao.Falhou)
             .Select(i => (Guid?)i.Id)
             .FirstOrDefaultAsync(cancelamento);
-
-    private Importacao Montar(
-        Guid empresaId,
-        Guid contaId,
-        NovaImportacao pedido,
-        ArquivoEnviado extrato,
-        ArquivoEnviado lancamentos,
-        string hashExtrato,
-        RespostaMotor resposta)
-    {
-        var agora = relogio.Agora();
-        var importacao = new Importacao
-        {
-            EmpresaId = empresaId,
-            ContaBancariaId = contaId,
-            ArquivoExtrato = Cortar(extrato.Nome, 255),
-            ArquivoLancamentos = Cortar(lancamentos.Nome, 255),
-            HashExtrato = hashExtrato,
-            HashLancamentos = Hash(lancamentos.Conteudo),
-            DiasTolerancia = pedido.DiasTolerancia,
-            SimilaridadeMinima = pedido.SimilaridadeMinima,
-            TotalMovimentos = resposta.Resumo.MovimentosExtrato,
-            TotalLancamentos = resposta.Resumo.Lancamentos,
-            Exatos = resposta.Resumo.Exatos,
-            Provaveis = resposta.Resumo.Provaveis,
-            PendentesExtrato = resposta.Resumo.PendentesExtrato,
-            PendentesLancamentos = resposta.Resumo.PendentesLancamentos,
-            TotalAlertas = resposta.Resumo.Alertas,
-            TaxaAutomatica = resposta.Resumo.TaxaAutomatica,
-            CriadaEm = agora,
-        };
-
-        // O motor identifica as linhas pelo id do arquivo; o banco usa Guid.
-        // Os dicionários traduzem um para o outro.
-        var movimentos = resposta.Movimentos.ToDictionary(
-            m => m.Id,
-            m => new Movimento
-            {
-                EmpresaId = empresaId,
-                ImportacaoId = importacao.Id,
-                IdExterno = m.Id,
-                Data = m.Data,
-                Valor = m.Valor,
-                Descricao = Cortar(m.Descricao, 500),
-            });
-        var lancs = resposta.Lancamentos.ToDictionary(
-            l => l.Id,
-            l => new Lancamento
-            {
-                EmpresaId = empresaId,
-                ImportacaoId = importacao.Id,
-                IdExterno = l.Id,
-                Data = l.Data,
-                Valor = l.Valor,
-                Descricao = Cortar(l.Descricao, 500),
-            });
-
-        importacao.Movimentos.AddRange(movimentos.Values);
-        importacao.Lancamentos.AddRange(lancs.Values);
-        importacao.Conciliacoes.AddRange(resposta.Pares.Select(p =>
-        {
-            var exato = p.Nivel == "exato";
-            return new Conciliacao
-            {
-                EmpresaId = empresaId,
-                ImportacaoId = importacao.Id,
-                MovimentoId = Buscar(movimentos, p.ExtratoId).Id,
-                LancamentoId = Buscar(lancs, p.LancamentoId).Id,
-                Nivel = exato ? NivelConciliacao.Exato : NivelConciliacao.Provavel,
-                Situacao = exato ? SituacaoConciliacao.Conciliada : SituacaoConciliacao.Sugerida,
-                Similaridade = p.Similaridade,
-                CriadaEm = agora,
-            };
-        }));
-        importacao.Alertas.AddRange(resposta.Alertas.Select(a => new Alerta
-        {
-            EmpresaId = empresaId,
-            ImportacaoId = importacao.Id,
-            Tipo = TipoDoAlerta(a.Tipo),
-            Mensagem = Cortar(a.Mensagem, 300),
-            MovimentoId = a.ExtratoId is null ? null : Buscar(movimentos, a.ExtratoId).Id,
-            LancamentoId = a.LancamentoId is null ? null : Buscar(lancs, a.LancamentoId).Id,
-            Data = a.Data,
-            Valor = a.Valor,
-            ValorLancamento = a.ValorLancamento,
-            Descricao = Cortar(a.Descricao, 500),
-        }));
-        return importacao;
-    }
-
-    private static T Buscar<T>(Dictionary<string, T> linhas, string id) =>
-        linhas.TryGetValue(id, out var linha)
-            ? linha
-            : throw new MotorIndisponivelException($"Resposta do motor cita a linha '{id}', que não veio na lista.");
-
-    private static TipoAlerta TipoDoAlerta(string tipo) => tipo switch
-    {
-        "duplicidade" => TipoAlerta.Duplicidade,
-        "sem_lancamento" => TipoAlerta.SemLancamento,
-        "sem_movimento" => TipoAlerta.SemMovimento,
-        "valor_divergente" => TipoAlerta.ValorDivergente,
-        _ => throw new MotorIndisponivelException($"Tipo de alerta desconhecido: '{tipo}'."),
-    };
 
     private static async Task<ArquivoEnviado> LerAsync(IFormFile arquivo, CancellationToken cancelamento)
     {
@@ -208,6 +157,4 @@ public sealed partial class ServicoDeImportacao(
 
     /// <summary>SHA-256: a "impressão digital" do arquivo. Mesmo conteúdo = mesmo hash.</summary>
     private static string Hash(byte[] conteudo) => Convert.ToHexStringLower(SHA256.HashData(conteudo));
-
-    private static string Cortar(string texto, int tamanho) => texto.Length <= tamanho ? texto : texto[..tamanho];
 }

@@ -20,6 +20,7 @@ public class ConciliadorDbContext(DbContextOptions<ConciliadorDbContext> options
     public DbSet<Lancamento> Lancamentos => Set<Lancamento>();
     public DbSet<Conciliacao> Conciliacoes => Set<Conciliacao>();
     public DbSet<Alerta> Alertas => Set<Alerta>();
+    public DbSet<RelatorioDiario> RelatoriosDiarios => Set<RelatorioDiario>();
     public DbSet<AcessoEmpresa> AcessosEmpresas => Set<AcessoEmpresa>();
     public DbSet<RegistroDeAuditoria> Auditoria => Set<RegistroDeAuditoria>();
 
@@ -32,6 +33,7 @@ public class ConciliadorDbContext(DbContextOptions<ConciliadorDbContext> options
         configurationBuilder.Properties<NivelConciliacao>().HaveConversion<string>().HaveMaxLength(20);
         configurationBuilder.Properties<SituacaoConciliacao>().HaveConversion<string>().HaveMaxLength(20);
         configurationBuilder.Properties<TipoAlerta>().HaveConversion<string>().HaveMaxLength(20);
+        configurationBuilder.Properties<EstadoImportacao>().HaveConversion<string>().HaveMaxLength(20);
     }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)

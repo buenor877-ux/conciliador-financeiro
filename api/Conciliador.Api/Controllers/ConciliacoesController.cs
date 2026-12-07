@@ -47,6 +47,36 @@ public sealed class ConciliacoesController(ConciliadorDbContext banco, Auditor a
     }
 
     /// <summary>
+    /// Confirma de uma vez todos os pares prováveis desta importação (um arquivo grande tem milhares).
+    /// </summary>
+    [HttpPost("confirmar-todas")]
+    [ProducesResponseType<ConfirmacaoEmLote>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> ConfirmarTodas(Guid empresaId, Guid id, CancellationToken cancelamento)
+    {
+        if (!await banco.Importacoes.AnyAsync(i => i.Id == id && i.EmpresaId == empresaId, cancelamento))
+        {
+            return NotFound();
+        }
+
+        var sugeridos = await banco.Conciliacoes
+            .Where(c => c.ImportacaoId == id && c.EmpresaId == empresaId && c.Situacao == SituacaoConciliacao.Sugerida)
+            .ToListAsync(cancelamento);
+        foreach (var par in sugeridos)
+        {
+            par.Situacao = SituacaoConciliacao.Conciliada;
+        }
+
+        if (sugeridos.Count > 0)
+        {
+            auditor.Registrar(AcoesDeAuditoria.ConciliacaoConfirmada, empresaId, id, $"{sugeridos.Count} pares de uma vez");
+            await banco.SaveChangesAsync(cancelamento);
+        }
+
+        return Ok(new ConfirmacaoEmLote(sugeridos.Count));
+    }
+
+    /// <summary>
     /// Rejeita um par provável ou desfaz qualquer par. O movimento e o lançamento voltam para os pendentes.
     /// </summary>
     [HttpDelete("{conciliacaoId:guid}")]

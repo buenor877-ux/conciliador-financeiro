@@ -1,5 +1,7 @@
 @page "/empresas/{EmpresaId:guid}/importacoes/{ImportacaoId:guid}"
 @inherits PaginaComApi
+@implements IDisposable
+@inject OpcoesDoPainel Opcoes
 
 <PageTitle>Painel da conciliação · Conciliador</PageTitle>
 
@@ -14,7 +16,26 @@
 
 <Mensagens Erro="@Erro" Aviso="@Aviso" />
 
-@if (_importacao is not null && _pares is not null && _pendencias is not null && _alertas is not null)
+@if (_importacao?.Estado == EstadoImportacao.NaFila)
+{
+    <section class="cartao" id="processando" role="status">
+        <h2>Processando em segundo plano…</h2>
+        <p>
+            Os arquivos são grandes, então o motor está conciliando em segundo plano. Esta página atualiza sozinha.
+            Você pode sair e voltar depois.
+        </p>
+    </section>
+}
+else if (_importacao?.Estado == EstadoImportacao.Falhou)
+{
+    <section class="cartao" id="falhou">
+        <h2>Não deu para conciliar</h2>
+        <p class="diferenca">@_importacao.Erro</p>
+        <p><a href="@($"/empresas/{EmpresaId}")">Voltar para a empresa e enviar de novo</a></p>
+    </section>
+}
+
+@if (_importacao?.Estado == EstadoImportacao.Concluida && _pares is not null && _pendencias is not null && _alertas is not null)
 {
     <section class="placar" aria-label="Resumo">
         <div class="numero-grande ok" id="total-conciliados"><strong>@Conciliados</strong><span>conciliados</span></div>
@@ -61,7 +82,7 @@
                             <tr><th>Extrato</th><th>Financeiro</th><th class="numero">Valor</th><th class="numero">Semelhança</th><th></th></tr>
                         </thead>
                         <tbody>
-                            @foreach (var par in _pares.Where(p => p.Situacao == Situacao.Sugerida))
+                            @foreach (var par in _pares.Where(p => p.Situacao == Situacao.Sugerida).Take(_limiteAConfirmar))
                             {
                                 <tr id="@($"par-{par.Id}")">
                                     <td>@Formato.Data(par.DataExtrato) · @par.DescricaoExtrato</td>
@@ -79,6 +100,7 @@
                             }
                         </tbody>
                     </table>
+                    <MostrarMais Total="AConfirmar" Mostrando="_limiteAConfirmar" AoClicar="() => _limiteAConfirmar += Pagina" />
                 }
             </section>
             break;
@@ -128,7 +150,7 @@
                         <tr><th>Como</th><th>Extrato</th><th>Financeiro</th><th class="numero">Valor</th><th></th></tr>
                     </thead>
                     <tbody>
-                        @foreach (var par in _pares.Where(p => p.Situacao == Situacao.Conciliada))
+                        @foreach (var par in _pares.Where(p => p.Situacao == Situacao.Conciliada).Take(_limiteConciliados))
                         {
                             <tr id="@($"par-{par.Id}")">
                                 <td><span class="@($"selo {par.Nivel.ToString().ToLowerInvariant()}")">@NomeDoNivel(par.Nivel)</span></td>
@@ -151,6 +173,7 @@
                         }
                     </tbody>
                 </table>
+                <MostrarMais Total="Conciliados" Mostrando="_limiteConciliados" AoClicar="() => _limiteConciliados += Pagina" />
             </section>
             break;
 
@@ -163,7 +186,7 @@
                 else
                 {
                     <ul class="lista-alertas">
-                        @foreach (var alerta in _alertas)
+                        @foreach (var alerta in _alertas.Take(_limiteAlertas))
                         {
                             <li class="@(alerta.Resolvido ? "resolvido" : "")">
                                 <span class="@($"selo {alerta.Tipo.ToString().ToLowerInvariant()}")">@NomeDoAlerta(alerta.Tipo)</span>
@@ -176,6 +199,7 @@
                             </li>
                         }
                     </ul>
+                    <MostrarMais Total="_alertas.Count" Mostrando="_limiteAlertas" AoClicar="() => _limiteAlertas += Pagina" />
                 }
             </section>
             break;
@@ -194,7 +218,13 @@
         Alertas,
     }
 
+    private const int Pagina = MostrarMais.Pagina;
+
     private Aba _aba = Aba.AConfirmar;
+    private int _limiteAConfirmar = Pagina;
+    private int _limiteConciliados = Pagina;
+    private int _limiteAlertas = Pagina;
+    private CancellationTokenSource? _acompanhamento;
     private Importacao? _importacao;
     private List<Par>? _pares;
     private List<Pendencia>? _pendencias;
@@ -223,15 +253,71 @@
 
     protected override async Task OnParametersSetAsync()
     {
-        if (await Carregar() && AConfirmar == 0)
+        PararDeAcompanhar();
+        if (!await Carregar())
         {
-            _aba = Aba.Pendentes;
+            return;
         }
+
+        if (_importacao!.Estado == EstadoImportacao.NaFila)
+        {
+            _acompanhamento = new CancellationTokenSource();
+            _ = Acompanhar(_acompanhamento.Token);
+        }
+        else
+        {
+            EscolherAbaInicial();
+        }
+    }
+
+    /// <summary>Enquanto o motor trabalha, pergunta o estado de tempos em tempos.</summary>
+    private async Task Acompanhar(CancellationToken cancelamento)
+    {
+        try
+        {
+            using var relogio = new PeriodicTimer(Opcoes.Intervalo);
+            while (_importacao?.Estado == EstadoImportacao.NaFila && await relogio.WaitForNextTickAsync(cancelamento))
+            {
+                await InvokeAsync(async () =>
+                {
+                    if (await Carregar() && _importacao?.Estado == EstadoImportacao.Concluida)
+                    {
+                        EscolherAbaInicial();
+                    }
+
+                    StateHasChanged();
+                });
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            // A pessoa saiu da página.
+        }
+    }
+
+    private void EscolherAbaInicial() => _aba = AConfirmar == 0 ? Aba.Pendentes : Aba.AConfirmar;
+
+    private void PararDeAcompanhar()
+    {
+        _acompanhamento?.Cancel();
+        _acompanhamento?.Dispose();
+        _acompanhamento = null;
+    }
+
+    public void Dispose()
+    {
+        PararDeAcompanhar();
+        GC.SuppressFinalize(this);
     }
 
     private Task<bool> Carregar() => Tentar(async () =>
     {
         _importacao = await Api.ImportacaoAsync(EmpresaId, ImportacaoId);
+        if (_importacao.Estado != EstadoImportacao.Concluida)
+        {
+            return;
+        }
+
         _pares = [.. await Api.ParesAsync(EmpresaId, ImportacaoId)];
         _pendencias = [.. await Api.PendenciasAsync(EmpresaId, ImportacaoId)];
         _alertas = [.. await Api.AlertasAsync(EmpresaId, ImportacaoId)];
@@ -247,22 +333,11 @@
 
     private async Task ConfirmarTodos()
     {
-        var sugeridos = _pares!.Where(p => p.Situacao == Situacao.Sugerida).ToList();
+        var confirmadas = 0;
         if (await Tentar(async () =>
-            {
-                foreach (var par in sugeridos)
-                {
-                    await Api.ConfirmarAsync(EmpresaId, ImportacaoId, par.Id);
-                }
-            }))
+            confirmadas = (await Api.ConfirmarTodasAsync(EmpresaId, ImportacaoId)).Confirmadas))
         {
-            await Recarregar($"{sugeridos.Count} pares confirmados.");
-        }
-        else
-        {
-            var erro = Erro;
-            await Carregar();
-            Erro = erro;
+            await Recarregar($"{confirmadas} pares confirmados.");
         }
     }
 
