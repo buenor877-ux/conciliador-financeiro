@@ -105,7 +105,10 @@ public sealed class ImportacoesController(ConciliadorDbContext banco, ConsultasD
             .Where(a => a.EmpresaId == empresaId && a.ImportacaoId == id)
             .OrderBy(a => a.Tipo).ThenBy(a => a.Data)
             .Select(a => new AlertaResposta(
-                a.Id, a.Tipo, a.Mensagem, a.MovimentoId, a.LancamentoId, a.Data, a.Valor, a.ValorLancamento, a.Descricao))
+                a.Id, a.Tipo, a.Mensagem, a.MovimentoId, a.LancamentoId, a.Data, a.Valor, a.ValorLancamento, a.Descricao,
+                // Resolvido: a linha sem par ganhou um par depois (conciliação à mão na tela).
+                (a.Tipo == TipoAlerta.SemLancamento || a.Tipo == TipoAlerta.SemMovimento)
+                && banco.Conciliacoes.Any(c => c.MovimentoId == a.MovimentoId || c.LancamentoId == a.LancamentoId)))
             .ToListAsync(cancelamento);
         return Ok(alertas);
     }

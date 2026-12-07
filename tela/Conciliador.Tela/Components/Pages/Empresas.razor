@@ -1,0 +1,76 @@
+@page "/"
+@inherits PaginaComApi
+
+<PageTitle>Empresas · Conciliador</PageTitle>
+
+<h1>Empresas</h1>
+<Mensagens Erro="@Erro" Aviso="@Aviso" />
+
+@if (_empresas is null)
+{
+    <p class="carregando">Carregando…</p>
+}
+else if (_empresas.Count == 0)
+{
+    <p class="vazio">
+        Você ainda não tem acesso a nenhuma empresa.
+        @(Sessao.EhAdministrador ? "Cadastre a primeira abaixo." : "Peça acesso ao administrador.")
+    </p>
+}
+else
+{
+    <ul class="lista-empresas">
+        @foreach (var empresa in _empresas)
+        {
+            <li>
+                <a href="@($"/empresas/{empresa.Id}")">
+                    <strong>@empresa.Nome</strong>
+                    <span>CNPJ @Formato.Cnpj(empresa.Cnpj)</span>
+                </a>
+            </li>
+        }
+    </ul>
+}
+
+@if (Sessao.EhAdministrador)
+{
+    <section class="cartao">
+        <h2>Nova empresa</h2>
+        <EditForm Model="_nova" OnValidSubmit="Criar" FormName="nova-empresa" class="linha-formulario">
+            <DataAnnotationsValidator />
+            <label>Nome <InputText @bind-Value="_nova.Nome" id="nome-empresa" /></label>
+            <label>CNPJ <InputText @bind-Value="_nova.Cnpj" id="cnpj" placeholder="00.000.000/0000-00" /></label>
+            <button type="submit" class="botao principal" disabled="@Ocupado">Cadastrar</button>
+            <ValidationSummary />
+        </EditForm>
+    </section>
+}
+
+@code {
+    private List<Empresa>? _empresas;
+    private NovaEmpresa _nova = new();
+
+    protected override Task OnInitializedAsync() => Carregar();
+
+    private Task Carregar() => Tentar(async () => _empresas = [.. await Api.EmpresasAsync()]);
+
+    private async Task Criar()
+    {
+        if (await Tentar(() => Api.CriarEmpresaAsync(_nova.Nome.Trim(), _nova.Cnpj)))
+        {
+            var nome = _nova.Nome.Trim();
+            _nova = new();
+            await Carregar();
+            Aviso = $"Empresa {nome} cadastrada.";
+        }
+    }
+
+    private sealed class NovaEmpresa
+    {
+        [System.ComponentModel.DataAnnotations.Required(ErrorMessage = "Informe o nome.")]
+        public string Nome { get; set; } = string.Empty;
+
+        [System.ComponentModel.DataAnnotations.Required(ErrorMessage = "Informe o CNPJ.")]
+        public string Cnpj { get; set; } = string.Empty;
+    }
+}

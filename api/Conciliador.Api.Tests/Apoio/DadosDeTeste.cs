@@ -35,10 +35,10 @@ public static class DadosDeTeste
         return (await resposta.Content.ReadFromJsonAsync<EmpresaResposta>(Json.Opcoes))!;
     }
 
-    public static async Task<ContaResposta> CriarConta(this HttpClient cliente, Guid empresaId)
+    public static async Task<ContaResposta> CriarConta(this HttpClient cliente, Guid empresaId, string numero = "56789-0")
     {
         var resposta = await cliente.PostAsJsonAsync(
-            $"/empresas/{empresaId}/contas", new NovaConta("341", "1234", "56789-0", "Conta movimento"));
+            $"/empresas/{empresaId}/contas", new NovaConta("341", "1234", numero, "Conta movimento"));
         resposta.EnsureSuccessStatusCode();
         return (await resposta.Content.ReadFromJsonAsync<ContaResposta>(Json.Opcoes))!;
     }

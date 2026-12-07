@@ -77,6 +77,7 @@ Perfis: **Adm** = Administrador, **Ana** = Analista, **Lei** = Leitor. "Suas emp
 |---|---|---|---|
 | POST | `/auth/login` | entra com `email` e `senha`; devolve `token`, `expiraEm`, `perfil`, `nome` | qualquer um |
 | GET | `/auth/eu` | dados do usuário logado e as empresas que ele vê | logado |
+| POST | `/auth/senha` | troca a própria senha (`senhaAtual`, `novaSenha`); 204 | logado |
 | POST | `/usuarios` | cria usuário (`nome`, `email`, `senha`, `perfil`) | Adm |
 | GET | `/usuarios` | lista usuários, perfil e empresas de cada um | Adm |
 | PUT | `/usuarios/{usuarioId}/empresas/{empresaId}` | dá acesso à empresa | Adm |
@@ -89,9 +90,12 @@ Perfis: **Adm** = Administrador, **Ana** = Analista, **Lei** = Leitor. "Suas emp
 | POST | `/empresas/{empresaId}/contas/{contaId}/importacoes` | envia `Extrato` e `Lancamentos` (multipart) e concilia | Adm, Ana |
 | GET | `/empresas/{empresaId}/importacoes` | lista as importações | suas empresas |
 | GET | `.../importacoes/{id}` | resumo | suas empresas |
-| GET | `.../importacoes/{id}/conciliacoes` | pares exatos e prováveis | suas empresas |
+| GET | `.../importacoes/{id}/conciliacoes` | pares exatos, prováveis e à mão; cada par traz `valor` (extrato), `valorLancamento`, `movimentoId` e `lancamentoId` | suas empresas |
+| POST | `.../importacoes/{id}/conciliacoes/{conciliacaoId}/confirmar` | confirma um par provável (Sugerida → Conciliada); 204 | Adm, Ana |
+| DELETE | `.../importacoes/{id}/conciliacoes/{conciliacaoId}` | rejeita um provável ou desfaz um par; as linhas voltam para os pendentes; 204 | Adm, Ana |
+| POST | `.../importacoes/{id}/conciliacoes` | concilia à mão (`movimentoId`, `lancamentoId`), nível `Manual`; valores podem ser diferentes; 201 | Adm, Ana |
 | GET | `.../importacoes/{id}/pendencias` | linhas sem par | suas empresas |
-| GET | `.../importacoes/{id}/alertas` | alertas | suas empresas |
+| GET | `.../importacoes/{id}/alertas` | alertas; `resolvido` = a linha sem par já foi conciliada à mão | suas empresas |
 | GET | `/saude` | a API está no ar? | qualquer um |
 
 Respostas de erro no padrão **ProblemDetails** (RFC 9457):
@@ -102,6 +106,6 @@ Respostas de erro no padrão **ProblemDetails** (RFC 9457):
 | 401 | sem token, token vencido ou adulterado; login errado (mensagem sempre igual) |
 | 403 | o perfil não permite a ação (ex.: Leitor tentando gravar) |
 | 404 | empresa, conta ou importação não existe, **ou o usuário não tem acesso à empresa** |
-| 409 | CNPJ, conta ou e-mail repetidos; extrato já importado nesta conta |
+| 409 | CNPJ, conta ou e-mail repetidos; extrato já importado nesta conta; par já confirmado; linha que já está em outro par |
 | 422 | o motor recusou o arquivo (ex.: OFX sem transações) |
 | 503 | o motor está fora do ar |

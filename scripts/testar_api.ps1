@@ -1,4 +1,4 @@
-# Roda os testes do C# dentro de um container Linux com o .NET SDK.
+# Roda os testes do C# (API e tela) dentro de um container Linux com o .NET SDK.
 # Motivo: o Controle Inteligente de Aplicativos (Smart App Control) do Windows
 # bloqueia DLLs recém-compiladas e impede os testes de rodarem direto no Windows.
 #
@@ -16,6 +16,6 @@ docker run --rm `
     -e TESTCONTAINERS_HOST_OVERRIDE=host.docker.internal `
     mcr.microsoft.com/dotnet/sdk:10.0 sh -c @'
 mkdir /work && cd /src &&
-tar --exclude=bin --exclude=obj --exclude=.venv --exclude=.git -cf - Conciliador.slnx api | tar -xf - -C /work &&
+tar --exclude=bin --exclude=obj --exclude=.venv --exclude=.git -cf - Conciliador.slnx api tela | tar -xf - -C /work &&
 cd /work && dotnet test Conciliador.slnx
 '@

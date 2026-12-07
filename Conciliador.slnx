@@ -3,4 +3,9 @@
     <Project Path="api/Conciliador.Api.Tests/Conciliador.Api.Tests.csproj" />
     <Project Path="api/Conciliador.Api/Conciliador.Api.csproj" />
   </Folder>
+  <Folder Name="/tela/">
+    <Project Path="tela/Conciliador.Tela.Cliente/Conciliador.Tela.Cliente.csproj" />
+    <Project Path="tela/Conciliador.Tela.Tests/Conciliador.Tela.Tests.csproj" />
+    <Project Path="tela/Conciliador.Tela/Conciliador.Tela.csproj" />
+  </Folder>
 </Solution>

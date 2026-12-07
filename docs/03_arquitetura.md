@@ -61,7 +61,7 @@ A partir do Marco 6, arquivos grandes vão pela **fila** (RabbitMQ): a API respo
 
 | Serviço | Porta |
 |---|---|
-| Tela | 5000 |
+| Tela | 5200 |
 | API | 5100 |
 | Motor | 8000 |
 | PostgreSQL | 5432 |

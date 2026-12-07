@@ -1,0 +1,56 @@
+@page "/senha"
+@inherits PaginaComApi
+
+<PageTitle>Trocar senha · Conciliador</PageTitle>
+
+<section class="cartao estreito">
+    <h1>Trocar senha</h1>
+    <p class="discreto">A senha nova precisa de 10 ou mais caracteres, com maiúscula, minúscula e número.</p>
+
+    <Mensagens Erro="@Erro" Aviso="@Aviso" />
+
+    <EditForm Model="_formulario" OnValidSubmit="Trocar" FormName="senha">
+        <DataAnnotationsValidator />
+        <label>
+            Senha atual
+            <InputText @bind-Value="_formulario.Atual" type="password" autocomplete="current-password" id="atual" />
+        </label>
+        <ValidationMessage For="() => _formulario.Atual" />
+        <label>
+            Senha nova
+            <InputText @bind-Value="_formulario.Nova" type="password" autocomplete="new-password" id="nova" />
+        </label>
+        <ValidationMessage For="() => _formulario.Nova" />
+        <label>
+            Repita a senha nova
+            <InputText @bind-Value="_formulario.Repetida" type="password" autocomplete="new-password" id="repetida" />
+        </label>
+        <ValidationMessage For="() => _formulario.Repetida" />
+        <button type="submit" class="botao principal" disabled="@Ocupado">Trocar senha</button>
+    </EditForm>
+</section>
+
+@code {
+    private FormularioDeSenha _formulario = new();
+
+    private async Task Trocar()
+    {
+        if (await Tentar(() => Api.TrocarSenhaAsync(_formulario.Atual, _formulario.Nova)))
+        {
+            _formulario = new();
+            Aviso = "Senha trocada. Use a senha nova no próximo login.";
+        }
+    }
+
+    private sealed class FormularioDeSenha
+    {
+        [System.ComponentModel.DataAnnotations.Required(ErrorMessage = "Informe a senha atual.")]
+        public string Atual { get; set; } = string.Empty;
+
+        [System.ComponentModel.DataAnnotations.Required(ErrorMessage = "Informe a senha nova.")]
+        public string Nova { get; set; } = string.Empty;
+
+        [System.ComponentModel.DataAnnotations.Compare(nameof(Nova), ErrorMessage = "As duas senhas novas são diferentes.")]
+        public string Repetida { get; set; } = string.Empty;
+    }
+}

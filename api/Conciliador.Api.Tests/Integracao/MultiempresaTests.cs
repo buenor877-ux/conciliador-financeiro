@@ -88,10 +88,11 @@ public partial class MultiempresaTests(FabricaDaApi fabrica)
             ["empresaId"] = alheia.Empresa,
             ["contaId"] = alheia.Conta,
             ["id"] = alheia.Importacao,
+            ["conciliacaoId"] = alheia.Par,
             ["usuarioId"] = intruso.Id,
         };
         var rotas = RotasComEmpresa();
-        Assert.True(rotas.Count >= 11, $"Esperava pelo menos 11 rotas com {{empresaId}}, achei {rotas.Count}.");
+        Assert.True(rotas.Count >= 14, $"Esperava pelo menos 14 rotas com {{empresaId}}, achei {rotas.Count}.");
 
         foreach (var (metodo, modelo) in rotas)
         {
@@ -132,7 +133,7 @@ public partial class MultiempresaTests(FabricaDaApi fabrica)
         await AssertEmpresaEscondida(await leitor.Cliente.GetAsync($"/empresas/{empresa.Id}"), "depois de remover");
     }
 
-    private sealed record EmpresaComDados(Guid Empresa, Guid Conta, Guid Importacao);
+    private sealed record EmpresaComDados(Guid Empresa, Guid Conta, Guid Importacao, Guid Par);
 
     private async Task<EmpresaComDados> PrepararEmpresaComImportacao()
     {
@@ -143,7 +144,9 @@ public partial class MultiempresaTests(FabricaDaApi fabrica)
             DadosDeTeste.Formulario(conteudoExtrato: "OFX " + Guid.NewGuid()));
         resposta.EnsureSuccessStatusCode();
         var importacao = (await resposta.Content.ReadFromJsonAsync<ImportacaoResposta>(Json.Opcoes))!;
-        return new EmpresaComDados(empresa.Id, conta.Id, importacao.Id);
+        var pares = await _admin.GetFromJsonAsync<List<ConciliacaoLinha>>(
+            $"/empresas/{empresa.Id}/importacoes/{importacao.Id}/conciliacoes", Json.Opcoes);
+        return new EmpresaComDados(empresa.Id, conta.Id, importacao.Id, pares![0].Id);
     }
 
     private List<(string Metodo, string Modelo)> RotasComEmpresa() =>

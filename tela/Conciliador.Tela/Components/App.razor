@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <base href="/" />
+    <ResourcePreloader />
+    <link rel="stylesheet" href="@Assets["app.css"]" />
+    <link rel="stylesheet" href="@Assets["Conciliador.Tela.styles.css"]" />
+    <ImportMap />
+    <HeadOutlet @rendermode="Interativo" />
+</head>
+
+<body>
+    <Routes @rendermode="Interativo" />
+    <ReconnectModal />
+    <script src="@Assets["_framework/blazor.web.js"]"></script>
+</body>
+
+</html>
+
+@code {
+    // Interativo no servidor, sem pré-renderizar: a sessão fica guardada criptografada no navegador
+    // e só pode ser lida depois que a conexão com o servidor abre.
+    private static readonly IComponentRenderMode Interativo = new InteractiveServerRenderMode(prerender: false);
+}

@@ -4,6 +4,7 @@
 # Os valores vêm do arquivo .env (modelo em .env.example).
 #
 # Endereços depois de subir:
+#   Tela (Blazor): http://localhost:5200
 #   API + documentação (Scalar): http://localhost:5100/scalar
 #   Motor (documentação do FastAPI): http://localhost:8000/docs
 
@@ -60,6 +61,19 @@ services:
         condition: service_healthy
       motor:
         condition: service_healthy
+    restart: unless-stopped
+
+  tela:
+    build: ./tela
+    container_name: conciliador-tela
+    environment:
+      # A tela conversa com a API pela rede interna do Docker.
+      Api__Url: http://api:5100/
+    ports:
+      - "5200:5200"
+    depends_on:
+      # Se a API ainda estiver subindo, a tela mostra "Não foi possível falar com a API".
+      - api
     restart: unless-stopped
 
 volumes:

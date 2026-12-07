@@ -1,0 +1,15 @@
+@* Mostra o erro ou o aviso da última ação. *@
+
+@if (!string.IsNullOrEmpty(Erro))
+{
+    <div class="mensagem erro" role="alert">@Erro</div>
+}
+@if (!string.IsNullOrEmpty(Aviso))
+{
+    <div class="mensagem aviso" role="status">@Aviso</div>
+}
+
+@code {
+    [Parameter] public string? Erro { get; set; }
+    [Parameter] public string? Aviso { get; set; }
+}

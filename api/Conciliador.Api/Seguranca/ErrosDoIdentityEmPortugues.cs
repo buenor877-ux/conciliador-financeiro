@@ -32,6 +32,9 @@ public sealed class ErrosDoIdentityEmPortugues : IdentityErrorDescriber
     public override IdentityError PasswordRequiresNonAlphanumeric() =>
         new() { Code = nameof(PasswordRequiresNonAlphanumeric), Description = "A senha deve ter pelo menos um símbolo." };
 
+    public override IdentityError PasswordMismatch() =>
+        new() { Code = nameof(PasswordMismatch), Description = "A senha atual está errada." };
+
     public override IdentityError UserAlreadyInRole(string role) =>
         new() { Code = nameof(UserAlreadyInRole), Description = $"O usuário já tem o perfil {role}." };
 }

@@ -1,0 +1,48 @@
+@* Tabela de linhas sem par. Com PodeEscolher, cada linha ganha um botão de escolha (para a conciliação à mão). *@
+
+@if (Linhas.Count == 0)
+{
+    <p class="vazio">Nenhuma linha pendente.</p>
+}
+else
+{
+    <table class="tabela pendentes">
+        <thead>
+            <tr>
+                @if (PodeEscolher)
+                {
+                    <th><span class="so-leitor">Escolher</span></th>
+                }
+                <th>Data</th><th>Descrição</th><th class="numero">Valor</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var linha in Linhas)
+            {
+                var escolhida = linha.Id == Escolhida;
+                <tr class="@(escolhida ? "escolhida" : "")" id="@($"{Nome}-{linha.Id}")">
+                    @if (PodeEscolher)
+                    {
+                        <td>
+                            <input type="radio" name="@Nome" checked="@escolhida" aria-label="@($"Escolher {linha.Descricao}")"
+                                   @onchange="() => AoEscolher.InvokeAsync(linha.Id)" />
+                        </td>
+                    }
+                    <td>@Formato.Data(linha.Data)</td>
+                    <td>@linha.Descricao</td>
+                    <td class="numero">@Formato.Dinheiro(linha.Valor)</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+@code {
+    [Parameter, EditorRequired] public List<Pendencia> Linhas { get; set; } = [];
+    [Parameter] public Guid? Escolhida { get; set; }
+    [Parameter] public EventCallback<Guid> AoEscolher { get; set; }
+    [Parameter] public bool PodeEscolher { get; set; }
+
+    /// <summary>Nome do grupo de escolha ("movimento" ou "lancamento"); também prefixa os ids das linhas.</summary>
+    [Parameter, EditorRequired] public string Nome { get; set; } = string.Empty;
+}

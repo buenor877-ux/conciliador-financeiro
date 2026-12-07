@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <!-- Datas e valores são formatados à mão (Formato.cs): a tela não depende da cultura do servidor. -->
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <BlazorDisableThrowNavigationException>true</BlazorDisableThrowNavigationException>
+    <!-- Traz o blazor.web.js. O SDK só liga isto sozinho quando vê arquivos .razor no restore,
+         e o Dockerfile faz o restore antes de copiar o código (para aproveitar o cache). -->
+    <RequiresAspNetWebAssets>true</RequiresAspNetWebAssets>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Conciliador.Tela.Cliente\Conciliador.Tela.Cliente.csproj" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,231 @@
+@page "/empresas/{EmpresaId:guid}"
+@inherits PaginaComApi
+
+<PageTitle>@(_empresa?.Nome ?? "Empresa") · Conciliador</PageTitle>
+
+<p class="trilha"><a href="/">Empresas</a> ›</p>
+<h1>@(_empresa?.Nome ?? "Carregando…")</h1>
+@if (_empresa is not null)
+{
+    <p class="discreto">CNPJ @Formato.Cnpj(_empresa.Cnpj)</p>
+}
+
+<Mensagens Erro="@Erro" Aviso="@Aviso" />
+
+@if (_contas is not null && _importacoes is not null)
+{
+    @if (Sessao.PodeEditar)
+    {
+        <section class="cartao">
+            <h2>Nova conciliação</h2>
+            @if (_contas.Count == 0)
+            {
+                <p class="vazio">Cadastre uma conta bancária abaixo antes de enviar arquivos.</p>
+            }
+            else
+            {
+                <div class="grade-formulario">
+                    <label>
+                        Conta
+                        <select @bind="_contaEscolhida" id="conta">
+                            @foreach (var conta in _contas)
+                            {
+                                <option value="@conta.Id">@conta.Descricao</option>
+                            }
+                        </select>
+                    </label>
+                    <label>
+                        Extrato do banco (.ofx ou .csv)
+                        <InputFile OnChange="e => _extrato = e.File" accept=".ofx,.csv" id="extrato" />
+                    </label>
+                    <label>
+                        Lançamentos do financeiro (.xlsx ou .csv)
+                        <InputFile OnChange="e => _lancamentos = e.File" accept=".xlsx,.csv" id="lancamentos" />
+                    </label>
+                    <label>
+                        Tolerância de dias (0 a 15)
+                        <input type="number" min="0" max="15" @bind="_dias" id="dias" />
+                    </label>
+                    <label>
+                        Semelhança mínima das descrições (0 a 100)
+                        <input type="number" min="0" max="100" @bind="_similaridade" id="similaridade" />
+                    </label>
+                </div>
+                <button type="button" class="botao principal" disabled="@(Ocupado || _extrato is null || _lancamentos is null)"
+                        @onclick="Importar" id="importar">
+                    @(Ocupado ? "Conciliando…" : "Enviar e conciliar")
+                </button>
+            }
+        </section>
+    }
+
+    <section class="cartao">
+        <h2>Conciliações feitas</h2>
+        @if (_importacoes.Count == 0)
+        {
+            <p class="vazio">Nenhuma importação ainda.</p>
+        }
+        else
+        {
+            <table class="tabela">
+                <thead>
+                    <tr>
+                        <th>Quando</th><th>Conta</th><th>Extrato</th>
+                        <th class="numero">Movimentos</th><th class="numero">Automático</th><th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var importacao in _importacoes)
+                    {
+                        <tr>
+                            <td>@Formato.DataHora(importacao.CriadaEm)</td>
+                            <td>@NomeDaConta(importacao.ContaBancariaId)</td>
+                            <td>@importacao.ArquivoExtrato</td>
+                            <td class="numero">@importacao.Resumo.Movimentos</td>
+                            <td class="numero">@Formato.Porcentagem(importacao.Resumo.TaxaAutomatica)</td>
+                            <td><a href="@($"/empresas/{EmpresaId}/importacoes/{importacao.Id}")">Abrir painel</a></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+    </section>
+
+    <section class="cartao">
+        <h2>Contas bancárias</h2>
+        @if (_contas.Count == 0)
+        {
+            <p class="vazio">Nenhuma conta cadastrada.</p>
+        }
+        else
+        {
+            <ul class="lista-simples">
+                @foreach (var conta in _contas)
+                {
+                    <li>@conta.Descricao</li>
+                }
+            </ul>
+        }
+        @if (Sessao.PodeEditar)
+        {
+            <EditForm Model="_novaConta" OnValidSubmit="CriarConta" FormName="nova-conta" class="linha-formulario">
+                <DataAnnotationsValidator />
+                <label>Banco <InputText @bind-Value="_novaConta.Banco" id="banco" placeholder="341" /></label>
+                <label>Agência <InputText @bind-Value="_novaConta.Agencia" id="agencia" placeholder="1234" /></label>
+                <label>Conta <InputText @bind-Value="_novaConta.Numero" id="numero" placeholder="56789-0" /></label>
+                <label>Apelido <InputText @bind-Value="_novaConta.Apelido" id="apelido" /></label>
+                <button type="submit" class="botao" disabled="@Ocupado">Cadastrar conta</button>
+                <ValidationSummary />
+            </EditForm>
+        }
+    </section>
+}
+
+@code {
+    /// <summary>
+    /// 8 MB por arquivo: um extrato ou planilha de um mês fica bem abaixo disso. A API aceita até 10 MB,
+    /// mas a tela guarda o arquivo na memória do servidor antes de enviar, então limita um pouco mais.
+    /// </summary>
+    private const long TamanhoMaximo = 8 * 1024 * 1024;
+
+    [Parameter] public Guid EmpresaId { get; set; }
+
+    private Empresa? _empresa;
+    private List<Conta>? _contas;
+    private List<Importacao>? _importacoes;
+    private Guid _contaEscolhida;
+    private IBrowserFile? _extrato;
+    private IBrowserFile? _lancamentos;
+    private int _dias = 3;
+    private decimal _similaridade = 60;
+    private FormularioDeConta _novaConta = new();
+
+    protected override Task OnParametersSetAsync() => Tentar(async () =>
+    {
+        _empresa = await Api.EmpresaAsync(EmpresaId);
+        await CarregarListas();
+    });
+
+    private async Task CarregarListas()
+    {
+        _contas = [.. await Api.ContasAsync(EmpresaId)];
+        _importacoes = [.. await Api.ImportacoesAsync(EmpresaId)];
+        if (_contas.Count > 0 && _contas.All(c => c.Id != _contaEscolhida))
+        {
+            _contaEscolhida = _contas[0].Id;
+        }
+    }
+
+    private string NomeDaConta(Guid contaId) =>
+        _contas?.FirstOrDefault(c => c.Id == contaId)?.Descricao ?? "—";
+
+    private async Task Importar()
+    {
+        if (_extrato is null || _lancamentos is null)
+        {
+            return;
+        }
+
+        if (_extrato.Size > TamanhoMaximo || _lancamentos.Size > TamanhoMaximo)
+        {
+            Erro = "Cada arquivo pode ter no máximo 8 MB.";
+            return;
+        }
+
+        Importacao? criada = null;
+        var deuCerto = await Tentar(async () =>
+        {
+            await using var extrato = await Copiar(_extrato);
+            await using var lancamentos = await Copiar(_lancamentos);
+            criada = await Api.ImportarAsync(
+                EmpresaId, _contaEscolhida,
+                new ArquivoParaEnvio(_extrato.Name, extrato),
+                new ArquivoParaEnvio(_lancamentos.Name, lancamentos),
+                _dias, _similaridade);
+        });
+        if (deuCerto && criada is not null)
+        {
+            Navegacao.NavigateTo($"/empresas/{EmpresaId}/importacoes/{criada.Id}");
+        }
+    }
+
+    /// <summary>Traz o arquivo do navegador para a memória do servidor antes de mandar à API.</summary>
+    private static async Task<MemoryStream> Copiar(IBrowserFile arquivo)
+    {
+        var memoria = new MemoryStream();
+        await using var origem = arquivo.OpenReadStream(TamanhoMaximo);
+        await origem.CopyToAsync(memoria);
+        memoria.Position = 0;
+        return memoria;
+    }
+
+    private async Task CriarConta()
+    {
+        var pedido = new NovaConta(
+            _novaConta.Banco.Trim(), _novaConta.Agencia.Trim(), _novaConta.Numero.Trim(),
+            string.IsNullOrWhiteSpace(_novaConta.Apelido) ? null : _novaConta.Apelido.Trim());
+        if (await Tentar(async () =>
+            {
+                await Api.CriarContaAsync(EmpresaId, pedido);
+                await CarregarListas();
+            }))
+        {
+            _novaConta = new();
+            Aviso = "Conta cadastrada.";
+        }
+    }
+
+    private sealed class FormularioDeConta
+    {
+        [System.ComponentModel.DataAnnotations.Required(ErrorMessage = "Informe o banco (3 dígitos).")]
+        public string Banco { get; set; } = string.Empty;
+
+        [System.ComponentModel.DataAnnotations.Required(ErrorMessage = "Informe a agência.")]
+        public string Agencia { get; set; } = string.Empty;
+
+        [System.ComponentModel.DataAnnotations.Required(ErrorMessage = "Informe o número da conta.")]
+        public string Numero { get; set; } = string.Empty;
+
+        public string? Apelido { get; set; }
+    }
+}

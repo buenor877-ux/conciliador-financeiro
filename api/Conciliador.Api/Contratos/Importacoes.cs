@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using Conciliador.Api.Dominio;
 
 namespace Conciliador.Api.Contratos;
@@ -57,7 +58,8 @@ public sealed record AlertaResposta(
     DateOnly Data,
     decimal Valor,
     decimal? ValorLancamento,
-    string Descricao);
+    string Descricao,
+    bool Resolvido);
 
 // Linhas das consultas feitas com Dapper (Dados/ConsultasDeImportacao.cs).
 // A ordem dos parâmetros é a mesma das colunas do SELECT.
@@ -71,6 +73,15 @@ public sealed record ConciliacaoLinha(
     DateOnly DataExtrato,
     string DescricaoExtrato,
     DateOnly DataLancamento,
-    string DescricaoLancamento);
+    string DescricaoLancamento,
+    decimal ValorLancamento,
+    Guid MovimentoId,
+    Guid LancamentoId);
+
+/// <summary>Par feito à mão: um movimento do extrato com um lançamento do financeiro (RF08).</summary>
+/// <remarks>Os dois ids são obrigatórios no JSON: sem eles a API responde 400, em vez de usar um id vazio.</remarks>
+public sealed record NovaConciliacaoManual(
+    [property: JsonRequired] Guid MovimentoId,
+    [property: JsonRequired] Guid LancamentoId);
 
 public sealed record PendenciaLinha(string Origem, Guid Id, string IdExterno, DateOnly Data, decimal Valor, string Descricao);

@@ -91,6 +91,35 @@ public sealed class AutenticacaoController(
         return Ok(new EuResposta(usuario.Id, usuario.Nome, usuario.Email ?? string.Empty, perfil, empresas));
     }
 
+    /// <summary>Troca a própria senha. Pede a senha atual; a nova segue as mesmas regras do cadastro.</summary>
+    [HttpPost("senha")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    public async Task<IActionResult> TrocarSenha(TrocaDeSenha pedido, CancellationToken cancelamento)
+    {
+        var usuario = User.Id() is { } id ? await usuarios.FindByIdAsync(id.ToString()) : null;
+        if (usuario is null)
+        {
+            return Unauthorized();
+        }
+
+        var troca = await usuarios.ChangePasswordAsync(usuario, pedido.SenhaAtual, pedido.NovaSenha);
+        if (!troca.Succeeded)
+        {
+            foreach (var erro in troca.Errors)
+            {
+                var campo = erro.Code == "PasswordMismatch" ? "SenhaAtual" : "NovaSenha";
+                ModelState.AddModelError(campo, erro.Description);
+            }
+
+            return ValidationProblem(ModelState);
+        }
+
+        auditor.Registrar(AcoesDeAuditoria.SenhaTrocada, usuarioId: usuario.Id, usuarioEmail: usuario.Email);
+        await banco.SaveChangesAsync(cancelamento);
+        return NoContent();
+    }
+
     /// <summary>Registra a tentativa com o motivo real (só o administrador vê) e devolve a mensagem genérica.</summary>
     private async Task<IActionResult> Recusar(
         Usuario? usuario, string email, string motivo, CancellationToken cancelamento)

@@ -17,7 +17,7 @@ public class Conciliacao
     public NivelConciliacao Nivel { get; init; }
     public SituacaoConciliacao Situacao { get; set; }
 
-    /// <summary>Nota de 0 a 100 do rapidfuzz entre as descrições.</summary>
+    /// <summary>Nota de 0 a 100 do rapidfuzz entre as descrições. Zero no par manual.</summary>
     public decimal Similaridade { get; init; }
 
     public DateTimeOffset CriadaEm { get; init; }
@@ -27,6 +27,9 @@ public enum NivelConciliacao
 {
     Exato,
     Provavel,
+
+    /// <summary>Par feito por uma pessoa na tela (RF08).</summary>
+    Manual,
 }
 
 public enum SituacaoConciliacao
@@ -34,6 +37,6 @@ public enum SituacaoConciliacao
     /// <summary>Exato: conciliado sozinho.</summary>
     Conciliada,
 
-    /// <summary>Provável: espera a pessoa confirmar (Marco 5).</summary>
+    /// <summary>Provável: espera a pessoa confirmar ou rejeitar na tela (RF08).</summary>
     Sugerida,
 }

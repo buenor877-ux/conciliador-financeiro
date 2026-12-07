@@ -61,10 +61,11 @@ Cada marco é entregue em uma branch com pull request, passa no CI e no SonarClo
 **Pronto quando:** um usuário de uma empresa não consegue ver dados de outra (com teste provando).
 
 ## Marco 5. Tela
-- [ ] Login
-- [ ] Envio de extrato e de lançamentos
-- [ ] Painel da conciliação: exatos, prováveis e pendentes
-- [ ] Confirmar, rejeitar e conciliar à mão
+- [x] Login
+- [x] Envio de extrato e de lançamentos
+- [x] Painel da conciliação: exatos, prováveis e pendentes
+- [x] Confirmar, rejeitar e conciliar à mão
+- [x] Extra: troca de senha; testes de contrato entre a tela e a API (ADR 0022)
 
 **Pronto quando:** dá para fazer uma conciliação completa só pela tela.
 

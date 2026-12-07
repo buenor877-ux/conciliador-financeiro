@@ -10,6 +10,8 @@ public sealed record TokenResposta(string Token, DateTimeOffset ExpiraEm, string
 public sealed record EuResposta(
     Guid Id, string Nome, string Email, string Perfil, IReadOnlyList<EmpresaResposta> Empresas);
 
+public sealed record TrocaDeSenha(string SenhaAtual, string NovaSenha);
+
 public sealed record NovoUsuario(string Nome, string Email, string Senha, string Perfil);
 
 public sealed record UsuarioResposta(
