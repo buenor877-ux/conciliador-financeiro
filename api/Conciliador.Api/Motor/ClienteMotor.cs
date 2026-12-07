@@ -3,6 +3,7 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Conciliador.Api.Contratos;
 
 namespace Conciliador.Api.Motor;
 
@@ -16,6 +17,9 @@ public interface IClienteMotor
 
     /// <summary>Sugestões de categoria aprendidas com os exemplos (RF10).</summary>
     Task<IReadOnlyList<SugestaoDoMotor>> CategorizarAsync(PedidoDeCategorias pedido, CancellationToken cancelamento);
+
+    /// <summary>O fechamento do mês em .xlsx (RF11).</summary>
+    Task<byte[]> PlanilhaDoFechamentoAsync(Fechamento fechamento, CancellationToken cancelamento);
 }
 
 public sealed record ExemploCorrigido(string Descricao, bool Entrada, string Categoria);
@@ -39,6 +43,12 @@ public sealed class ClienteMotor(HttpClient http) : IClienteMotor
     {
         PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower,
         NumberHandling = JsonNumberHandling.AllowReadingFromString,
+    };
+
+    /// <summary>Valores vão como texto: o Python os lê direto em Decimal, sem passar por float (RNF01).</summary>
+    private static readonly JsonSerializerOptions NumerosComoTexto = new(OpcoesJson)
+    {
+        NumberHandling = JsonNumberHandling.WriteAsString,
     };
 
     public async Task<RespostaMotor> ConciliarAsync(
@@ -67,7 +77,23 @@ public sealed class ClienteMotor(HttpClient http) : IClienteMotor
         return resposta.Sugestoes ?? [];
     }
 
+    public async Task<byte[]> PlanilhaDoFechamentoAsync(Fechamento fechamento, CancellationToken cancelamento)
+    {
+        using var corpo = JsonContent.Create(fechamento, options: NumerosComoTexto);
+        using var resposta = await PublicarAsync("fechamento/excel", corpo, cancelamento);
+        return await resposta.Content.ReadAsByteArrayAsync(cancelamento);
+    }
+
     private async Task<T> EnviarAsync<T>(string endereco, HttpContent corpo, CancellationToken cancelamento)
+    {
+        using var resposta = await PublicarAsync(endereco, corpo, cancelamento);
+        return await resposta.Content.ReadFromJsonAsync<T>(OpcoesJson, cancelamento)
+            ?? throw new MotorIndisponivelException("O motor devolveu uma resposta vazia.");
+    }
+
+    /// <summary>Envia ao motor e devolve a resposta de sucesso; o resto vira exceção.</summary>
+    private async Task<HttpResponseMessage> PublicarAsync(
+        string endereco, HttpContent corpo, CancellationToken cancelamento)
     {
         HttpResponseMessage resposta;
         try
@@ -83,6 +109,11 @@ public sealed class ClienteMotor(HttpClient http) : IClienteMotor
             throw new MotorIndisponivelException("O motor demorou demais para responder.", erro);
         }
 
+        if (resposta.IsSuccessStatusCode)
+        {
+            return resposta;
+        }
+
         using (resposta)
         {
             if (resposta.StatusCode is HttpStatusCode.UnprocessableEntity
@@ -91,14 +122,7 @@ public sealed class ClienteMotor(HttpClient http) : IClienteMotor
                 throw new ArquivoRecusadoException(await LerDetalhe(resposta, cancelamento));
             }
 
-            if (!resposta.IsSuccessStatusCode)
-            {
-                throw new MotorIndisponivelException(
-                    $"O motor respondeu {(int)resposta.StatusCode}.");
-            }
-
-            return await resposta.Content.ReadFromJsonAsync<T>(OpcoesJson, cancelamento)
-                ?? throw new MotorIndisponivelException("O motor devolveu uma resposta vazia.");
+            throw new MotorIndisponivelException($"O motor respondeu {(int)resposta.StatusCode}.");
         }
     }
 

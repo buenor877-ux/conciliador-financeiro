@@ -85,9 +85,9 @@ Cada marco é entregue em uma branch com pull request, passa no CI e no SonarClo
 **Pronto quando:** depois de corrigir a categoria de um tipo de lançamento, o sistema passa a sugerir sozinho.
 
 ## Marco 8. Relatórios
-- [ ] Excel do fechamento (openpyxl)
-- [ ] PDF do fechamento (QuestPDF)
-- [ ] Metabase no Docker, com painéis embutidos na tela
+- [x] Excel do fechamento (openpyxl)
+- [x] PDF do fechamento (QuestPDF)
+- [x] Metabase no Docker, com painéis embutidos na tela
 
 **Pronto quando:** o fechamento do mês sai em Excel e em PDF, e os painéis aparecem na tela.
 

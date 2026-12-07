@@ -73,6 +73,29 @@ public class ContratoDaTelaTests(FabricaDaApi fabrica) : IDisposable
     }
 
     [Fact]
+    public async Task Fechamento_e_painel_pelo_cliente_da_tela()
+    {
+        fabrica.Motor.Restaurar();
+        var api = Cliente();
+        _token.Token = (await api.EntrarAsync(FabricaDaApi.EmailAdmin, fabrica.SenhaAdmin)).Token;
+        var empresa = await api.CriarEmpresaAsync("Fechamento Ltda", DadosDeTeste.NovoCnpj());
+        var conta = await api.CriarContaAsync(empresa.Id, new DaTela.NovaConta("341", "1234", "33333-3", null));
+        await api.ImportarAsync(
+            empresa.Id, conta.Id,
+            Arquivo("extrato.ofx", "OFX " + Guid.NewGuid()), Arquivo("lancamentos.csv", "data;valor"), 3, 60);
+
+        var mes = Assert.Single(await api.MesesDoFechamentoAsync(empresa.Id));
+        var fechamento = await api.FechamentoAsync(empresa.Id, mes);
+
+        Assert.Equal(("2026-11", -543.04m), (fechamento.Mes, fechamento.Resumo.Resultado));
+        Assert.Equal(3, Assert.Single(fechamento.Contas).Linhas);
+        Assert.NotEmpty(fechamento.Categorias);
+        Assert.Equal(MotorFalso.Planilha, await api.BaixarFechamentoAsync(empresa.Id, mes, "excel"));
+        Assert.Equal("%PDF"u8.ToArray(), (await api.BaixarFechamentoAsync(empresa.Id, mes, "pdf"))[..4]);
+        Assert.Null((await api.PainelAsync(empresa.Id)).Endereco); // sem Metabase nos testes
+    }
+
+    [Fact]
     public async Task Categorias_e_regras_pelo_cliente_da_tela()
     {
         fabrica.Motor.Restaurar();

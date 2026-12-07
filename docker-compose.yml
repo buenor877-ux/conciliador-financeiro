@@ -8,6 +8,7 @@
 #   API + documentação (Scalar): http://localhost:5100/scalar
 #   Motor (documentação do FastAPI): http://localhost:8000/docs
 #   RabbitMQ (painel das filas): http://localhost:15672 (usuário e senha do .env)
+#   Metabase (painéis): http://localhost:3000 (e-mail e senha METABASE_ADMIN_* do .env)
 
 services:
   postgres:
@@ -89,6 +90,12 @@ services:
       Seguranca__AdminInicial__Email: ${ADMIN_EMAIL:-}
       Seguranca__AdminInicial__Senha: ${ADMIN_SENHA:-}
       Seguranca__AdminInicial__Nome: ${ADMIN_NOME:-Administrador}
+      # Painéis dentro da tela (ADR 0026): o link é assinado pela API.
+      Metabase__UrlPublica: http://localhost:3000
+      Metabase__ChaveDeEmbed: ${METABASE_CHAVE_EMBED:?defina METABASE_CHAVE_EMBED no .env}
+      Metabase__ArquivoDoPainel: /painel/painel.json
+    volumes:
+      - dados_painel:/painel:ro
     ports:
       - "5100:5100"
     depends_on:
@@ -98,7 +105,82 @@ services:
         condition: service_healthy
       rabbitmq:
         condition: service_healthy
+      metabase-banco:
+        condition: service_completed_successfully
     restart: unless-stopped
+
+  # Prepara usuários e permissões do Metabase no PostgreSQL e termina.
+  metabase-banco:
+    image: postgres:17-alpine
+    container_name: conciliador-metabase-banco
+    environment:
+      PGHOST: postgres
+      PGUSER: ${POSTGRES_USER}
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      PGDATABASE: ${POSTGRES_DB}
+      METABASE_BANCO_SENHA: ${METABASE_BANCO_SENHA:?defina METABASE_BANCO_SENHA no .env}
+      METABASE_LEITURA_SENHA: ${METABASE_LEITURA_SENHA:?defina METABASE_LEITURA_SENHA no .env}
+    volumes:
+      - ./scripts/metabase:/config:ro
+    entrypoint: ["sh", "/config/criar_banco.sh"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  metabase:
+    image: metabase/metabase:v0.65.8.2
+    container_name: conciliador-metabase
+    environment:
+      MB_DB_TYPE: postgres
+      MB_DB_HOST: postgres
+      MB_DB_PORT: 5432
+      MB_DB_DBNAME: metabase
+      MB_DB_USER: metabase_app
+      MB_DB_PASS: ${METABASE_BANCO_SENHA}
+      MB_SITE_URL: http://localhost:3000
+      MB_SITE_LOCALE: pt_BR
+      MB_EMBEDDING_SECRET_KEY: ${METABASE_CHAVE_EMBED}
+      MB_ENABLE_EMBEDDING_STATIC: "true"
+      MB_LOAD_SAMPLE_CONTENT: "false"
+      MB_ANON_TRACKING_ENABLED: "false"
+      MB_CHECK_FOR_UPDATES: "false"
+      # O Metabase é pesado: sem limite, ele toma boa parte da memória do Docker.
+      JAVA_OPTS: -Xmx768m
+    ports:
+      - "127.0.0.1:3000:3000" # só nesta máquina
+    healthcheck:
+      test: ["CMD", "curl", "-sf", "http://localhost:3000/api/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 10m
+    depends_on:
+      metabase-banco:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  # Cria o administrador, a conexão com os dados e o painel, e termina. Pode repetir.
+  metabase-configurar:
+    build: ./motor # só para ter um Python; o script usa apenas a biblioteca padrão
+    container_name: conciliador-metabase-configurar
+    command: ["python", "/config/configurar.py"]
+    user: "0:0" # precisa gravar no volume compartilhado com a API
+    environment:
+      METABASE_URL: http://metabase:3000
+      METABASE_ADMIN_EMAIL: ${METABASE_ADMIN_EMAIL:?defina METABASE_ADMIN_EMAIL no .env}
+      METABASE_ADMIN_SENHA: ${METABASE_ADMIN_SENHA:?defina METABASE_ADMIN_SENHA no .env}
+      METABASE_LEITURA_SENHA: ${METABASE_LEITURA_SENHA}
+      POSTGRES_DB: ${POSTGRES_DB}
+      ARQUIVO_DO_PAINEL: /painel/painel.json
+    volumes:
+      - ./scripts/metabase:/config:ro
+      - dados_painel:/painel
+    depends_on:
+      metabase:
+        condition: service_healthy
+      api:
+        condition: service_started
+    restart: on-failure:3
 
   tela:
     build: ./tela
@@ -116,3 +198,4 @@ services:
 volumes:
   dados_postgres:
   dados_rabbitmq:
+  dados_painel:

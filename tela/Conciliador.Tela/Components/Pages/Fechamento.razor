@@ -1,0 +1,175 @@
+@page "/empresas/{EmpresaId:guid}/fechamento"
+@inherits PaginaComApi
+@implements IAsyncDisposable
+@inject IJSRuntime Js
+
+<PageTitle>Fechamento do mês · Conciliador</PageTitle>
+
+<p class="trilha"><a href="/">Empresas</a> › <a href="@($"/empresas/{EmpresaId}")">Empresa</a> ›</p>
+<h1>Fechamento do mês</h1>
+
+<Mensagens Erro="@Erro" Aviso="@Aviso" />
+
+@if (_meses is { Count: 0 })
+{
+    <p class="vazio">Nenhum extrato conciliado ainda. Envie um na página da empresa.</p>
+}
+else if (_meses is not null && _fechamento is not null)
+{
+    <section class="cartao">
+        <div class="linha-formulario">
+            <label>
+                Mês
+                <select id="mes" value="@_fechamento.Mes" @onchange="EscolherMes">
+                    @foreach (var mes in _meses)
+                    {
+                        <option value="@mes">@Formato.Mes(mes)</option>
+                    }
+                </select>
+            </label>
+            <button type="button" class="botao principal" id="excel" disabled="@Ocupado" @onclick='() => Baixar("excel", "xlsx")'>
+                Baixar Excel
+            </button>
+            <button type="button" class="botao principal" id="pdf" disabled="@Ocupado" @onclick='() => Baixar("pdf", "pdf")'>
+                Baixar PDF
+            </button>
+        </div>
+        <p class="discreto">O Excel traz todas as linhas do mês. O PDF traz o resumo e o que ficou pendente.</p>
+    </section>
+
+    var resumo = _fechamento.Resumo;
+    <section class="placar" aria-label="Resumo do mês">
+        <div class="numero-grande ok"><strong>@Formato.Dinheiro(resumo.Entradas)</strong><span>entradas</span></div>
+        <div class="numero-grande alerta"><strong>@Formato.Dinheiro(resumo.Saidas)</strong><span>saídas</span></div>
+        <div class="numero-grande"><strong>@Formato.Dinheiro(resumo.Resultado)</strong><span>resultado do mês</span></div>
+        <div class="numero-grande ok"><strong>@resumo.Conciliadas</strong><span>de @resumo.Linhas linhas conciliadas</span></div>
+        <div class="numero-grande atencao"><strong>@resumo.AConfirmar</strong><span>a confirmar</span></div>
+        <div class="numero-grande alerta">
+            <strong>@resumo.SemParExtrato + @resumo.SemParLancamentos</strong><span>sem par (extrato + financeiro)</span>
+        </div>
+    </section>
+
+    <section class="cartao" id="categorias">
+        <h2>Por categoria</h2>
+        <table class="tabela">
+            <thead>
+                <tr>
+                    <th>Categoria</th><th class="numero">Linhas</th><th class="numero">Entradas</th>
+                    <th class="numero">Saídas</th><th class="numero">Sugeridas</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var categoria in _fechamento.Categorias)
+                {
+                    <tr>
+                        <td>@categoria.Categoria</td>
+                        <td class="numero">@categoria.Linhas</td>
+                        <td class="numero">@Formato.Dinheiro(categoria.Entradas)</td>
+                        <td class="numero">@Formato.Dinheiro(categoria.Saidas)</td>
+                        <td class="numero">@categoria.Sugeridas</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </section>
+
+    <section class="cartao" id="contas">
+        <h2>Por conta</h2>
+        <table class="tabela">
+            <thead>
+                <tr>
+                    <th>Conta</th><th class="numero">Linhas</th><th class="numero">Entradas</th>
+                    <th class="numero">Saídas</th><th class="numero">Sem par</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var conta in _fechamento.Contas)
+                {
+                    <tr>
+                        <td>@conta.Conta</td>
+                        <td class="numero">@conta.Linhas</td>
+                        <td class="numero">@Formato.Dinheiro(conta.Entradas)</td>
+                        <td class="numero">@Formato.Dinheiro(conta.Saidas)</td>
+                        <td class="numero">@conta.SemPar</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </section>
+
+    <section class="cartao" id="painel">
+        <h2>Painéis</h2>
+        @if (_painel is null)
+        {
+            <p class="vazio">
+                O painel não está disponível agora. O Metabase demora alguns minutos para ficar pronto na primeira vez:
+                recarregue a página daqui a pouco.
+            </p>
+        }
+        else
+        {
+            <p class="discreto">Todos os meses desta empresa.</p>
+            @* O Metabase é outro endereço: dentro do quadro ele não alcança nada da tela. *@
+            <iframe class="quadro-do-painel" src="@_painel" title="Painéis do Metabase"
+                    sandbox="allow-scripts allow-same-origin"></iframe>
+        }
+    </section>
+}
+
+@code {
+    [Parameter] public Guid EmpresaId { get; set; }
+
+    private IReadOnlyList<string>? _meses;
+    private FechamentoDoMes? _fechamento;
+    private string? _painel;
+    private IJSObjectReference? _modulo;
+
+    protected override Task OnParametersSetAsync() => Tentar(async () =>
+    {
+        _meses = await Api.MesesDoFechamentoAsync(EmpresaId);
+        if (_meses.Count > 0)
+        {
+            _fechamento = await Api.FechamentoAsync(EmpresaId, _meses[0]);
+            _painel = (await Api.PainelAsync(EmpresaId)).Endereco;
+        }
+    });
+
+    private Task EscolherMes(ChangeEventArgs evento) => Tentar(async () =>
+        _fechamento = await Api.FechamentoAsync(EmpresaId, (string)evento.Value!));
+
+    /// <summary>
+    /// O token fica no servidor da tela, então o navegador não pode pedir o arquivo à API:
+    /// a tela busca os bytes e os entrega ao navegador.
+    /// </summary>
+    private async Task Baixar(string formato, string extensao)
+    {
+        var mes = _fechamento!.Mes;
+        byte[] arquivo = [];
+        if (!await Tentar(async () => arquivo = await Api.BaixarFechamentoAsync(EmpresaId, mes, formato)))
+        {
+            return;
+        }
+
+        _modulo ??= await Js.InvokeAsync<IJSObjectReference>("import", "./Components/Pages/Fechamento.razor.js");
+        using var fluxo = new DotNetStreamReference(new MemoryStream(arquivo));
+        await _modulo.InvokeVoidAsync("baixar", $"fechamento-{mes}.{extensao}", fluxo);
+        Aviso = "Arquivo baixado.";
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_modulo is not null)
+        {
+            try
+            {
+                await _modulo.DisposeAsync();
+            }
+            catch (JSDisconnectedException)
+            {
+                // A aba já foi fechada: não há o que limpar no navegador.
+            }
+        }
+
+        GC.SuppressFinalize(this);
+    }
+}

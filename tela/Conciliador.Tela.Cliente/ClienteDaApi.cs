@@ -49,6 +49,15 @@ public interface IClienteDaApi
     Task<Par> ConciliarAMaoAsync(
         Guid empresaId, Guid importacaoId, Guid movimentoId, Guid lancamentoId, CancellationToken cancelamento = default);
 
+    Task<IReadOnlyList<string>> MesesDoFechamentoAsync(Guid empresaId, CancellationToken cancelamento = default);
+    Task<FechamentoDoMes> FechamentoAsync(Guid empresaId, string mes, CancellationToken cancelamento = default);
+
+    /// <summary>formato: "excel" ou "pdf".</summary>
+    Task<byte[]> BaixarFechamentoAsync(
+        Guid empresaId, string mes, string formato, CancellationToken cancelamento = default);
+
+    Task<LinkDoPainel> PainelAsync(Guid empresaId, CancellationToken cancelamento = default);
+
     Task<IReadOnlyList<Categoria>> CategoriasAsync(Guid empresaId, CancellationToken cancelamento = default);
     Task<Categoria> CriarCategoriaAsync(Guid empresaId, string nome, CancellationToken cancelamento = default);
     Task<IReadOnlyList<Regra>> RegrasAsync(Guid empresaId, CancellationToken cancelamento = default);
@@ -170,6 +179,24 @@ public sealed class ClienteDaApi(HttpClient http, IFornecedorDeToken fornecedor)
             $"{Rota(empresaId, importacaoId)}/conciliacoes",
             JsonContent.Create(new { movimentoId, lancamentoId }, options: Json),
             cancelamento);
+
+    public async Task<IReadOnlyList<string>> MesesDoFechamentoAsync(Guid empresaId, CancellationToken cancelamento = default) =>
+        await Enviar<List<string>>(HttpMethod.Get, $"empresas/{empresaId}/fechamentos", null, cancelamento);
+
+    public Task<FechamentoDoMes> FechamentoAsync(Guid empresaId, string mes, CancellationToken cancelamento = default) =>
+        Enviar<FechamentoDoMes>(
+            HttpMethod.Get, $"empresas/{empresaId}/fechamentos/resumo?mes={Uri.EscapeDataString(mes)}", null, cancelamento);
+
+    public async Task<byte[]> BaixarFechamentoAsync(
+        Guid empresaId, string mes, string formato, CancellationToken cancelamento = default)
+    {
+        using var resposta = await Chamar(
+            HttpMethod.Get, $"empresas/{empresaId}/fechamentos/{formato}?mes={Uri.EscapeDataString(mes)}", null, cancelamento);
+        return await resposta.Content.ReadAsByteArrayAsync(cancelamento);
+    }
+
+    public Task<LinkDoPainel> PainelAsync(Guid empresaId, CancellationToken cancelamento = default) =>
+        Enviar<LinkDoPainel>(HttpMethod.Get, $"empresas/{empresaId}/painel", null, cancelamento);
 
     public async Task<IReadOnlyList<Categoria>> CategoriasAsync(Guid empresaId, CancellationToken cancelamento = default) =>
         await Enviar<List<Categoria>>(HttpMethod.Get, $"empresas/{empresaId}/categorias", null, cancelamento);

@@ -11,6 +11,7 @@ using FluentValidation;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.OpenApi;
 using Npgsql;
+using QuestPDF.Infrastructure;
 using Scalar.AspNetCore;
 using Serilog;
 
@@ -38,6 +39,16 @@ builder.Services.AddDbContext<ConciliadorDbContext>((servicos, opcoes) => opcoes
     .UseNpgsql(servicos.GetRequiredService<NpgsqlDataSource>())
     .UseSnakeCaseNamingConvention());
 builder.Services.AddScoped<ConsultasDeImportacao>();
+builder.Services.AddScoped<ConsultasDeFechamento>();
+builder.Services.AddScoped<ServicoDeFechamento>();
+
+// Painéis do Metabase dentro da tela (RF12, ADR 0026).
+builder.Services.Configure<OpcoesDoMetabase>(builder.Configuration.GetSection("Metabase"));
+builder.Services.AddSingleton<LinkDoPainel>();
+
+// PDF do fechamento. Licença Community do QuestPDF: gratuita para pessoas, projetos de código aberto
+// e organizações com até US$ 1 milhão de receita por ano (ADR 0027). Acima disso, é preciso licença paga.
+QuestPDF.Settings.License = LicenseType.Community;
 
 // Motor Python por HTTP (ADR 0004).
 builder.Services.AddHttpClient<IClienteMotor, ClienteMotor>(cliente =>

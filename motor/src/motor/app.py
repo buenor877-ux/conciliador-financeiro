@@ -3,19 +3,20 @@
 from dataclasses import asdict
 from typing import Annotated, Any
 
-from fastapi import FastAPI, File, HTTPException, Query, UploadFile
+from fastapi import FastAPI, File, HTTPException, Query, Response, UploadFile
 from pydantic import BaseModel, Field
 
 from motor import __version__
 from motor.categorias import Exemplo, LinhaSemCategoria, sugerir
 from motor.conciliacao import Regras, conciliar_arquivos
+from motor.fechamento import Fechamento, gerar_planilha
 
 TAMANHO_MAXIMO = 10 * 1024 * 1024  # 10 MB por arquivo
 
 app = FastAPI(
     title="Conciliador Financeiro — Motor",
     version=__version__,
-    description="Lê extratos e lançamentos, faz a conciliação e sugere categorias.",
+    description="Lê extratos e lançamentos, concilia, sugere categorias e monta a planilha.",
 )
 
 
@@ -79,6 +80,15 @@ def rota_categorizar(pedido: PedidoDeCategorias) -> dict[str, list[dict[str, Any
         [LinhaSemCategoria(x.id, x.descricao, x.entrada) for x in pedido.linhas],
     )
     return {"sugestoes": [asdict(s) for s in sugestoes]}
+
+
+@app.post("/fechamento/excel", response_class=Response)
+def rota_fechamento_excel(fechamento: Fechamento) -> Response:
+    """Monta a planilha do fechamento do mês (RF11)."""
+    return Response(
+        content=gerar_planilha(fechamento),
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    )
 
 
 async def _ler(arquivo: UploadFile) -> bytes:

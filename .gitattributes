@@ -1,0 +1,2 @@
+# Scripts que rodam em Linux precisam da quebra de linha do Linux, mesmo no Windows.
+*.sh text eol=lf

@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text;
+using Conciliador.Api.Contratos;
 using Conciliador.Api.Motor;
 
 namespace Conciliador.Api.Tests.Unidade;
@@ -86,6 +87,23 @@ public class ClienteMotorTests
         Assert.Equal("/conciliar?dias_tolerancia=2&similaridade_minima=75.5", rede.Pedido.RequestUri!.PathAndQuery);
         Assert.Contains("name=extrato; filename=extrato.ofx", rede.CorpoDoPedido);
         Assert.Contains("name=lancamentos; filename=lancamentos.xlsx", rede.CorpoDoPedido);
+    }
+
+    [Fact]
+    public async Task Pede_a_planilha_com_os_valores_em_texto_e_devolve_os_bytes()
+    {
+        var (cliente, rede) = Criar(HttpStatusCode.OK, "planilha");
+        var fechamento = new Fechamento(
+            "Empresa", "cnpj", "2026-11", "agora",
+            new TotaisDoMes(1, 0m, -49.90m, -49.90m, 0, 0, 1, 0, 0),
+            [], [], [], [new LancamentoDoMes(new DateOnly(2026, 11, 9), "Conta", "Venda", 10.00m)], []);
+
+        var bytes = await cliente.PlanilhaDoFechamentoAsync(fechamento, CancellationToken.None);
+
+        Assert.Equal("planilha", Encoding.UTF8.GetString(bytes));
+        Assert.Equal("/fechamento/excel", rede.Pedido!.RequestUri!.PathAndQuery);
+        Assert.Contains("\"saidas\":\"-49.90\"", rede.CorpoDoPedido);
+        Assert.Contains("\"lancamentos_sem_par\":[{\"data\":\"2026-11-09\"", rede.CorpoDoPedido);
     }
 
     [Theory]

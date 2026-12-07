@@ -103,6 +103,11 @@ Perfis: **Adm** = Administrador, **Ana** = Analista, **Lei** = Leitor. "Suas emp
 | GET | `.../importacoes/{id}/pendencias` | linhas sem par | suas empresas |
 | GET | `.../importacoes/{id}/alertas` | alertas; `resolvido` = a linha sem par já foi conciliada à mão | suas empresas |
 | GET | `/empresas/{empresaId}/relatorios-diarios` | últimos 30 relatórios diários: `dia`, `importacoes`, `falhas`, `aConfirmar`, `pendentesExtrato`, `pendentesLancamentos`, `geradoEm` | suas empresas |
+| GET | `/empresas/{empresaId}/fechamentos` | meses que têm extrato (`2026-11`) | suas empresas |
+| GET | `/empresas/{empresaId}/fechamentos/resumo?mes=AAAA-MM` | totais do mês, por conta e por categoria; sem `mes`, o mais recente | suas empresas |
+| GET | `/empresas/{empresaId}/fechamentos/excel?mes=AAAA-MM` | planilha com o resumo e todas as linhas; 422 acima de 100 mil linhas | suas empresas |
+| GET | `/empresas/{empresaId}/fechamentos/pdf?mes=AAAA-MM` | PDF com o resumo e as pendências (até 500 linhas por lista) | suas empresas |
+| GET | `/empresas/{empresaId}/painel` | `endereco` assinado do painel do Metabase (30 minutos); nulo se indisponível | suas empresas |
 | GET | `/empresas/{empresaId}/categorias` | lista as categorias | suas empresas |
 | POST | `/empresas/{empresaId}/categorias` | cria categoria (`nome`) | Adm, Ana |
 | GET | `/empresas/{empresaId}/regras` | lista as regras | suas empresas |

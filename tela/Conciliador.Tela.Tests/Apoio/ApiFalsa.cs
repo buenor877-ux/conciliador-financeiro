@@ -236,6 +236,28 @@ public sealed class ApiFalsa : IClienteDaApi
         Guid empresaId, Guid importacaoId, Guid movimentoId, CancellationToken cancelamento = default) =>
         Responder($"limpar categoria {movimentoId}", Resultado);
 
+    public List<string> Meses { get; } = ["2026-11", "2026-10"];
+
+    public string? EnderecoDoPainel { get; set; } = "http://metabase.teste/embed/dashboard/token";
+
+    public async Task<IReadOnlyList<string>> MesesDoFechamentoAsync(
+        Guid empresaId, CancellationToken cancelamento = default) =>
+        await Responder("meses", Meses.ToList());
+
+    public Task<FechamentoDoMes> FechamentoAsync(Guid empresaId, string mes, CancellationToken cancelamento = default) =>
+        Responder($"fechamento {mes}", new FechamentoDoMes(
+            mes,
+            new TotaisDoMes(3, 1500m, -2043.04m, -543.04m, 1, 1, 1, 1, 0),
+            [new ContaNoMes("Movimento", 3, 1500m, -2043.04m, 1)],
+            [new CategoriaNoMes("Tarifas bancárias", 1, 0m, -49.90m, 0)]));
+
+    public Task<byte[]> BaixarFechamentoAsync(
+        Guid empresaId, string mes, string formato, CancellationToken cancelamento = default) =>
+        Responder($"baixar {formato} {mes}", new byte[] { 1, 2, 3 });
+
+    public Task<LinkDoPainel> PainelAsync(Guid empresaId, CancellationToken cancelamento = default) =>
+        Responder("painel", new LinkDoPainel(EnderecoDoPainel));
+
     private void Anotar(string chamada) => Chamadas.Add(chamada);
 
     private Task<T> Responder<T>(string chamada, T resposta, Action? efeito = null)
