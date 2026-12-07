@@ -29,8 +29,9 @@ public sealed class FechamentosController(ServicoDeFechamento servico) : Control
     [ProducesResponseType<FechamentoResposta>(StatusCodes.Status200OK)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
     public Task<IActionResult> Resumo(Guid empresaId, string? mes, CancellationToken cancelamento) =>
-        ComFechamento(empresaId, mes, cancelamento,
-            f => Task.FromResult<IActionResult>(Ok(new FechamentoResposta(f.Mes, f.Resumo, f.Contas, f.Categorias))));
+        ComFechamento(empresaId, mes,
+            f => Task.FromResult<IActionResult>(Ok(new FechamentoResposta(f.Mes, f.Resumo, f.Contas, f.Categorias))),
+            cancelamento);
 
     /// <summary>Planilha com o resumo e todas as linhas. É montada pelo motor (openpyxl).</summary>
     [HttpGet("excel")]
@@ -38,21 +39,23 @@ public sealed class FechamentosController(ServicoDeFechamento servico) : Control
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status503ServiceUnavailable)]
     public Task<IActionResult> Excel(
         Guid empresaId, string? mes, [FromServices] IClienteMotor motor, CancellationToken cancelamento) =>
-        ComFechamento(empresaId, mes, cancelamento, async f => ServicoDeFechamento.CabeNoExcel(f)
+        ComFechamento(empresaId, mes, async f => ServicoDeFechamento.CabeNoExcel(f)
             ? File(await motor.PlanilhaDoFechamentoAsync(f, cancelamento), TipoExcel, $"fechamento-{f.Mes}.xlsx")
             : Problem(
                 statusCode: StatusCodes.Status422UnprocessableEntity,
                 title: "Este mês é grande demais para o Excel.",
-                detail: "O limite é de 100 mil linhas. O resumo continua disponível na tela e no PDF."));
+                detail: "O limite é de 100 mil linhas. O resumo continua disponível na tela e no PDF."),
+            cancelamento);
 
     /// <summary>PDF com o resumo e o que ficou pendente.</summary>
     [HttpGet("pdf")]
     public Task<IActionResult> Pdf(Guid empresaId, string? mes, CancellationToken cancelamento) =>
-        ComFechamento(empresaId, mes, cancelamento, f =>
-            Task.FromResult<IActionResult>(File(FechamentoEmPdf.Gerar(f), TipoPdf, $"fechamento-{f.Mes}.pdf")));
+        ComFechamento(empresaId, mes, f =>
+            Task.FromResult<IActionResult>(File(FechamentoEmPdf.Gerar(f), TipoPdf, $"fechamento-{f.Mes}.pdf")),
+            cancelamento);
 
     private async Task<IActionResult> ComFechamento(
-        Guid empresaId, string? mes, CancellationToken cancelamento, Func<Fechamento, Task<IActionResult>> responder)
+        Guid empresaId, string? mes, Func<Fechamento, Task<IActionResult>> responder, CancellationToken cancelamento)
     {
         DateOnly escolhido;
         if (string.IsNullOrWhiteSpace(mes))

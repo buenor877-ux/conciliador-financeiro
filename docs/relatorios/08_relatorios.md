@@ -37,6 +37,8 @@ Feito com Docker Compose, numa empresa de teste nova ("Mercado Aurora (teste do 
 - **Descrição de extrato podia virar fórmula no Excel.** Uma descrição começando com `=` seria executada ao abrir. Agora todo texto é gravado como texto. Há teste.
 - **Extratos que cobrem os mesmos dias contariam 2 vezes.** A mesma linha da mesma conta agora conta 1 vez.
 
+- **O Sonar reprovou o 1º envio do pull request.** Ele leu `PASSWORD :'senha_leitura'` em `criar_banco.sh` como senha escrita no código. Era alarme falso: é o nome de uma variável. O comando passou a ser montado com `format`, e os 2 usuários do Metabase foram testados e continuam entrando.
+
 ## 4. Tecnologias
 | Tecnologia | O que é | Para que serve aqui | Onde está |
 |---|---|---|---|
