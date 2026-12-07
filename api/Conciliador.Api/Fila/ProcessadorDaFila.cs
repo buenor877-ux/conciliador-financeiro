@@ -14,6 +14,7 @@ namespace Conciliador.Api.Fila;
 /// </summary>
 public sealed partial class ProcessadorDaFila(
     ConciliadorDbContext banco,
+    ServicoDeCategorizacao categorizacao,
     TimeProvider relogio,
     ILogger<ProcessadorDaFila> log)
 {
@@ -47,11 +48,15 @@ public sealed partial class ProcessadorDaFila(
         }
 
         // Tudo ou nada: as linhas e o novo estado entram na mesma transação.
-        await using var transacao = await banco.Database.BeginTransactionAsync(cancelamento);
-        await GravadorEmLote.GravarAsync(banco, linhas, cancelamento);
-        importacao.Estado = EstadoImportacao.Concluida;
-        await banco.SaveChangesAsync(cancelamento);
-        await transacao.CommitAsync(cancelamento);
+        await using (var transacao = await banco.Database.BeginTransactionAsync(cancelamento))
+        {
+            await GravadorEmLote.GravarAsync(banco, linhas, cancelamento);
+            importacao.Estado = EstadoImportacao.Concluida;
+            await banco.SaveChangesAsync(cancelamento);
+            await transacao.CommitAsync(cancelamento);
+        }
+
+        await categorizacao.CategorizarSemFalharAsync(importacao.EmpresaId, importacaoId, cancelamento);
         LogResultadoGravado(log, importacaoId, importacao.TotalMovimentos);
     }
 

@@ -126,6 +126,47 @@ internal sealed class RelatorioDiarioMapeamento : IEntityTypeConfiguration<Relat
     }
 }
 
+// ---------- Categorias (Marco 7) ----------
+
+internal sealed class CategoriaMapeamento : IEntityTypeConfiguration<Categoria>
+{
+    public void Configure(EntityTypeBuilder<Categoria> e)
+    {
+        e.ToTable("categorias");
+        e.Property(x => x.Nome).HasMaxLength(60);
+        e.HasOne<Empresa>().WithMany().HasForeignKey(x => x.EmpresaId).OnDelete(DeleteBehavior.Cascade);
+        e.HasIndex(x => new { x.EmpresaId, x.Nome }).IsUnique();
+    }
+}
+
+internal sealed class RegraDeCategoriaMapeamento : IEntityTypeConfiguration<RegraDeCategoria>
+{
+    public void Configure(EntityTypeBuilder<RegraDeCategoria> e)
+    {
+        e.ToTable("regras_categoria");
+        e.Property(x => x.Texto).HasMaxLength(100);
+        e.HasOne<Empresa>().WithMany().HasForeignKey(x => x.EmpresaId).OnDelete(DeleteBehavior.Cascade);
+        e.HasOne<Categoria>().WithMany().HasForeignKey(x => x.CategoriaId).OnDelete(DeleteBehavior.Cascade);
+        e.HasIndex(x => new { x.EmpresaId, x.Texto }).IsUnique();
+    }
+}
+
+internal sealed class CategorizacaoMapeamento : IEntityTypeConfiguration<Categorizacao>
+{
+    public void Configure(EntityTypeBuilder<Categorizacao> e)
+    {
+        e.ToTable("categorizacoes");
+        e.HasKey(x => x.MovimentoId);
+        e.Property(x => x.Confianca).HasPrecision(5, 1);
+        e.HasOne<Empresa>().WithMany().HasForeignKey(x => x.EmpresaId).OnDelete(DeleteBehavior.Restrict);
+        e.HasOne<Importacao>().WithMany().HasForeignKey(x => x.ImportacaoId).OnDelete(DeleteBehavior.Cascade);
+        e.HasOne<Movimento>().WithOne().HasForeignKey<Categorizacao>(x => x.MovimentoId).OnDelete(DeleteBehavior.Cascade);
+        e.HasOne<Categoria>().WithMany().HasForeignKey(x => x.CategoriaId).OnDelete(DeleteBehavior.Cascade);
+        // Os exemplos do aprendizado: as escolhas manuais de uma empresa.
+        e.HasIndex(x => new { x.EmpresaId, x.Origem });
+    }
+}
+
 // ---------- Segurança (Marco 4) ----------
 // As tabelas do Identity ganham nomes em português; o resto (colunas, índices) é o padrão dele.
 

@@ -1,10 +1,13 @@
 """API do motor de conciliação."""
 
+from dataclasses import asdict
 from typing import Annotated, Any
 
 from fastapi import FastAPI, File, HTTPException, Query, UploadFile
+from pydantic import BaseModel, Field
 
 from motor import __version__
+from motor.categorias import Exemplo, LinhaSemCategoria, sugerir
 from motor.conciliacao import Regras, conciliar_arquivos
 
 TAMANHO_MAXIMO = 10 * 1024 * 1024  # 10 MB por arquivo
@@ -12,7 +15,7 @@ TAMANHO_MAXIMO = 10 * 1024 * 1024  # 10 MB por arquivo
 app = FastAPI(
     title="Conciliador Financeiro — Motor",
     version=__version__,
-    description="Lê extratos e lançamentos e faz a conciliação.",
+    description="Lê extratos e lançamentos, faz a conciliação e sugere categorias.",
 )
 
 
@@ -49,6 +52,33 @@ async def rota_conciliar(
         )
     except ValueError as erro:
         raise HTTPException(status_code=422, detail=str(erro)) from erro
+
+
+class ExemploCorrigido(BaseModel):
+    descricao: str = Field(max_length=500)
+    entrada: bool
+    categoria: str = Field(max_length=60)
+
+
+class LinhaParaCategorizar(BaseModel):
+    id: str = Field(max_length=60)
+    descricao: str = Field(max_length=500)
+    entrada: bool
+
+
+class PedidoDeCategorias(BaseModel):
+    exemplos: list[ExemploCorrigido] = Field(max_length=10_000)
+    linhas: list[LinhaParaCategorizar] = Field(max_length=250_000)
+
+
+@app.post("/categorizar")
+def rota_categorizar(pedido: PedidoDeCategorias) -> dict[str, list[dict[str, Any]]]:
+    """Sugere a categoria das linhas a partir das correções enviadas (RF10)."""
+    sugestoes = sugerir(
+        [Exemplo(e.descricao, e.entrada, e.categoria) for e in pedido.exemplos],
+        [LinhaSemCategoria(x.id, x.descricao, x.entrada) for x in pedido.linhas],
+    )
+    return {"sugestoes": [asdict(s) for s in sugestoes]}
 
 
 async def _ler(arquivo: UploadFile) -> bytes:

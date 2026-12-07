@@ -1,5 +1,6 @@
 using Conciliador.Api.Contratos;
 using Conciliador.Api.Dominio;
+using Conciliador.Api.Servicos;
 using FluentValidation;
 
 namespace Conciliador.Api.Validacao;
@@ -69,6 +70,27 @@ public sealed class NovaConciliacaoManualValidador : AbstractValidator<NovaConci
         RuleFor(x => x.MovimentoId).NotEmpty().WithMessage("Escolha o movimento do extrato.");
         RuleFor(x => x.LancamentoId).NotEmpty().WithMessage("Escolha o lançamento do financeiro.");
     }
+}
+
+public sealed class NovaCategoriaValidador : AbstractValidator<NovaCategoria>
+{
+    public NovaCategoriaValidador() => RuleFor(x => x.Nome).NotEmpty().MaximumLength(60);
+}
+
+public sealed class NovaRegraValidador : AbstractValidator<NovaRegra>
+{
+    public NovaRegraValidador()
+    {
+        RuleFor(x => x.Texto).NotEmpty().MaximumLength(100)
+            .Must(t => t is not null && TextoDeRegra.Normalizar(t).Length >= 3)
+            .WithMessage("Escreva pelo menos 3 letras ou números.");
+        RuleFor(x => x.CategoriaId).NotEmpty().WithMessage("Escolha a categoria.");
+    }
+}
+
+public sealed class CategoriaEscolhidaValidador : AbstractValidator<CategoriaEscolhida>
+{
+    public CategoriaEscolhidaValidador() => RuleFor(x => x.CategoriaId).NotEmpty().WithMessage("Escolha a categoria.");
 }
 
 public sealed class TrocaDeSenhaValidador : AbstractValidator<TrocaDeSenha>

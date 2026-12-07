@@ -48,6 +48,21 @@ public interface IClienteDaApi
     Task DesfazerAsync(Guid empresaId, Guid importacaoId, Guid parId, CancellationToken cancelamento = default);
     Task<Par> ConciliarAMaoAsync(
         Guid empresaId, Guid importacaoId, Guid movimentoId, Guid lancamentoId, CancellationToken cancelamento = default);
+
+    Task<IReadOnlyList<Categoria>> CategoriasAsync(Guid empresaId, CancellationToken cancelamento = default);
+    Task<Categoria> CriarCategoriaAsync(Guid empresaId, string nome, CancellationToken cancelamento = default);
+    Task<IReadOnlyList<Regra>> RegrasAsync(Guid empresaId, CancellationToken cancelamento = default);
+    Task<Regra> CriarRegraAsync(Guid empresaId, string texto, Guid categoriaId, CancellationToken cancelamento = default);
+    Task RemoverRegraAsync(Guid empresaId, Guid regraId, CancellationToken cancelamento = default);
+
+    Task<IReadOnlyList<MovimentoCategorizado>> MovimentosAsync(
+        Guid empresaId, Guid importacaoId, CancellationToken cancelamento = default);
+    Task<ResultadoDaCategorizacao> CategorizarAsync(
+        Guid empresaId, Guid importacaoId, CancellationToken cancelamento = default);
+    Task<ResultadoDaCategorizacao> DefinirCategoriaAsync(
+        Guid empresaId, Guid importacaoId, Guid movimentoId, Guid categoriaId, CancellationToken cancelamento = default);
+    Task<ResultadoDaCategorizacao> LimparCategoriaAsync(
+        Guid empresaId, Guid importacaoId, Guid movimentoId, CancellationToken cancelamento = default);
 }
 
 /// <summary>
@@ -155,6 +170,48 @@ public sealed class ClienteDaApi(HttpClient http, IFornecedorDeToken fornecedor)
             $"{Rota(empresaId, importacaoId)}/conciliacoes",
             JsonContent.Create(new { movimentoId, lancamentoId }, options: Json),
             cancelamento);
+
+    public async Task<IReadOnlyList<Categoria>> CategoriasAsync(Guid empresaId, CancellationToken cancelamento = default) =>
+        await Enviar<List<Categoria>>(HttpMethod.Get, $"empresas/{empresaId}/categorias", null, cancelamento);
+
+    public Task<Categoria> CriarCategoriaAsync(Guid empresaId, string nome, CancellationToken cancelamento = default) =>
+        Enviar<Categoria>(
+            HttpMethod.Post, $"empresas/{empresaId}/categorias", JsonContent.Create(new { nome }, options: Json), cancelamento);
+
+    public async Task<IReadOnlyList<Regra>> RegrasAsync(Guid empresaId, CancellationToken cancelamento = default) =>
+        await Enviar<List<Regra>>(HttpMethod.Get, $"empresas/{empresaId}/regras", null, cancelamento);
+
+    public Task<Regra> CriarRegraAsync(Guid empresaId, string texto, Guid categoriaId, CancellationToken cancelamento = default) =>
+        Enviar<Regra>(
+            HttpMethod.Post,
+            $"empresas/{empresaId}/regras",
+            JsonContent.Create(new { texto, categoriaId }, options: Json),
+            cancelamento);
+
+    public Task RemoverRegraAsync(Guid empresaId, Guid regraId, CancellationToken cancelamento = default) =>
+        Enviar(HttpMethod.Delete, $"empresas/{empresaId}/regras/{regraId}", null, cancelamento);
+
+    public async Task<IReadOnlyList<MovimentoCategorizado>> MovimentosAsync(
+        Guid empresaId, Guid importacaoId, CancellationToken cancelamento = default) =>
+        await Enviar<List<MovimentoCategorizado>>(
+            HttpMethod.Get, $"{Rota(empresaId, importacaoId)}/movimentos", null, cancelamento);
+
+    public Task<ResultadoDaCategorizacao> CategorizarAsync(
+        Guid empresaId, Guid importacaoId, CancellationToken cancelamento = default) =>
+        Enviar<ResultadoDaCategorizacao>(HttpMethod.Post, $"{Rota(empresaId, importacaoId)}/categorizar", null, cancelamento);
+
+    public Task<ResultadoDaCategorizacao> DefinirCategoriaAsync(
+        Guid empresaId, Guid importacaoId, Guid movimentoId, Guid categoriaId, CancellationToken cancelamento = default) =>
+        Enviar<ResultadoDaCategorizacao>(
+            HttpMethod.Put,
+            $"{Rota(empresaId, importacaoId)}/movimentos/{movimentoId}/categoria",
+            JsonContent.Create(new { categoriaId }, options: Json),
+            cancelamento);
+
+    public Task<ResultadoDaCategorizacao> LimparCategoriaAsync(
+        Guid empresaId, Guid importacaoId, Guid movimentoId, CancellationToken cancelamento = default) =>
+        Enviar<ResultadoDaCategorizacao>(
+            HttpMethod.Delete, $"{Rota(empresaId, importacaoId)}/movimentos/{movimentoId}/categoria", null, cancelamento);
 
     private static string Rota(Guid empresaId, Guid importacaoId) => $"empresas/{empresaId}/importacoes/{importacaoId}";
 

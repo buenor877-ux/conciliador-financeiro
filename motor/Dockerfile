@@ -7,7 +7,7 @@ FROM python:3.14-slim
 COPY --from=uv /uv /usr/local/bin/uv
 ENV UV_COMPILE_BYTECODE=1 \
     UV_LINK_MODE=copy \
-    UV_PYTHON_DOWNLOADS=never
+    UV_PYTHON_DOWNLOADS=never     UV_NO_CACHE=1
 WORKDIR /app
 
 # 1º as dependências (camada reaproveitada enquanto o uv.lock não muda), depois o código.

@@ -9,13 +9,16 @@
 # Uso (na pasta do projeto):  .\scripts\testar_api.ps1
 
 $raiz = Split-Path -Parent $PSScriptRoot
+# O Git pode gravar este arquivo com quebra de linha do Windows; o sh do container não aceita.
+$comandos = @'
+mkdir /work && cd /src &&
+tar --exclude=bin --exclude=obj --exclude=.venv --exclude=.git -cf - Conciliador.slnx api tela | tar -xf - -C /work &&
+cd /work && dotnet test Conciliador.slnx
+'@ -replace "`r", ""
+
 docker run --rm `
     -v "${raiz}:/src:ro" `
     -v //var/run/docker.sock:/var/run/docker.sock `
     -v conciliador-nuget:/root/.nuget/packages `
     -e TESTCONTAINERS_HOST_OVERRIDE=host.docker.internal `
-    mcr.microsoft.com/dotnet/sdk:10.0 sh -c @'
-mkdir /work && cd /src &&
-tar --exclude=bin --exclude=obj --exclude=.venv --exclude=.git -cf - Conciliador.slnx api tela | tar -xf - -C /work &&
-cd /work && dotnet test Conciliador.slnx
-'@
+    mcr.microsoft.com/dotnet/sdk:10.0 sh -c $comandos

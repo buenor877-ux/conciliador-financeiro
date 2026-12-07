@@ -73,6 +73,39 @@ public class ContratoDaTelaTests(FabricaDaApi fabrica) : IDisposable
     }
 
     [Fact]
+    public async Task Categorias_e_regras_pelo_cliente_da_tela()
+    {
+        fabrica.Motor.Restaurar();
+        var api = Cliente();
+        _token.Token = (await api.EntrarAsync(FabricaDaApi.EmailAdmin, fabrica.SenhaAdmin)).Token;
+        var empresa = await api.CriarEmpresaAsync("Categorias Ltda", DadosDeTeste.NovoCnpj());
+        var conta = await api.CriarContaAsync(empresa.Id, new DaTela.NovaConta("341", "1234", "22222-2", null));
+
+        var nova = await api.CriarCategoriaAsync(empresa.Id, "Viagens");
+        Assert.Contains(await api.CategoriasAsync(empresa.Id), c => c == nova);
+        var regra = await api.CriarRegraAsync(empresa.Id, "tarifa", nova.Id);
+        Assert.Equal(regra, Assert.Single(await api.RegrasAsync(empresa.Id)));
+
+        var importacao = await api.ImportarAsync(
+            empresa.Id, conta.Id,
+            Arquivo("extrato.ofx", "OFX " + Guid.NewGuid()), Arquivo("lancamentos.csv", "data;valor"), 3, 60);
+        var linhas = await api.MovimentosAsync(empresa.Id, importacao.Id);
+        var tarifa = Assert.Single(linhas, l => l.Origem == DaTela.OrigemCategoria.Regra);
+        var outra = linhas.First(l => l.CategoriaId is null);
+
+        var corrigida = await api.DefinirCategoriaAsync(empresa.Id, importacao.Id, outra.MovimentoId, nova.Id);
+        Assert.Equal(1, corrigida.PorRegra);
+        Assert.Equal(
+            DaTela.OrigemCategoria.Manual,
+            (await api.MovimentosAsync(empresa.Id, importacao.Id)).Single(l => l.MovimentoId == outra.MovimentoId).Origem);
+        await api.LimparCategoriaAsync(empresa.Id, importacao.Id, outra.MovimentoId);
+        await api.RemoverRegraAsync(empresa.Id, regra.Id);
+        Assert.Equal(
+            new DaTela.ResultadoDaCategorizacao(0, 0, false), await api.CategorizarAsync(empresa.Id, importacao.Id));
+        Assert.Null((await api.MovimentosAsync(empresa.Id, importacao.Id)).Single(l => l.MovimentoId == tarifa.MovimentoId).Categoria);
+    }
+
+    [Fact]
     public async Task Erros_da_api_chegam_a_tela_com_status_e_mensagem()
     {
         var api = Cliente();

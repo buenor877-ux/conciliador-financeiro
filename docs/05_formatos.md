@@ -66,6 +66,11 @@ Resposta (resumida):
 
 Erros: `422` arquivo ou parâmetro inválido; `413` arquivo maior que 10 MB.
 
+### `POST /categorizar`
+JSON com `exemplos` (as correções: `descricao`, `entrada`, `categoria`) e `linhas` (`id`, `descricao`, `entrada`). `entrada` = dinheiro entrando.
+
+Resposta: `{"sugestoes": [{"id": "...", "categoria": "...", "confianca": 89.6}]}`. Linha sem nada parecido não aparece na resposta (ADR 0025).
+
 ## API do sistema (C#)
 
 Documentação interativa em **http://localhost:5100/scalar** (com `docker compose up -d --build`).
@@ -98,6 +103,15 @@ Perfis: **Adm** = Administrador, **Ana** = Analista, **Lei** = Leitor. "Suas emp
 | GET | `.../importacoes/{id}/pendencias` | linhas sem par | suas empresas |
 | GET | `.../importacoes/{id}/alertas` | alertas; `resolvido` = a linha sem par já foi conciliada à mão | suas empresas |
 | GET | `/empresas/{empresaId}/relatorios-diarios` | últimos 30 relatórios diários: `dia`, `importacoes`, `falhas`, `aConfirmar`, `pendentesExtrato`, `pendentesLancamentos`, `geradoEm` | suas empresas |
+| GET | `/empresas/{empresaId}/categorias` | lista as categorias | suas empresas |
+| POST | `/empresas/{empresaId}/categorias` | cria categoria (`nome`) | Adm, Ana |
+| GET | `/empresas/{empresaId}/regras` | lista as regras | suas empresas |
+| POST | `/empresas/{empresaId}/regras` | cria regra (`texto` com 3 ou mais caracteres, `categoriaId`) | Adm, Ana |
+| DELETE | `/empresas/{empresaId}/regras/{regraId}` | remove a regra | Adm, Ana |
+| GET | `.../importacoes/{id}/movimentos` | linhas do extrato com `categoria`, `origem` (`Manual`, `Regra`, `Sugestao`) e `confianca` | suas empresas |
+| POST | `.../importacoes/{id}/categorizar` | aplica de novo regras e sugestões; devolve `porRegra`, `sugeridas`, `sugestoesIndisponiveis` | Adm, Ana |
+| PUT | `.../importacoes/{id}/movimentos/{movimentoId}/categoria` | escolhe a categoria (`categoriaId`); o sistema aprende | Adm, Ana |
+| DELETE | `.../importacoes/{id}/movimentos/{movimentoId}/categoria` | desfaz a escolha manual | Adm, Ana |
 | GET | `/saude` | a API está no ar? | qualquer um |
 
 Respostas de erro no padrão **ProblemDetails** (RFC 9457):

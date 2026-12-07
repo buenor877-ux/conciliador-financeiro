@@ -31,6 +31,23 @@ public sealed class ConsultasDeImportacao(NpgsqlDataSource fonte)
         return linhas.AsList();
     }
 
+    /// <summary>Linhas do extrato com a categoria de cada uma (nula quando não há).</summary>
+    public async Task<IReadOnlyList<MovimentoCategorizado>> MovimentosCategorizadosAsync(Guid empresaId, Guid importacaoId)
+    {
+        const string sql = """
+            SELECT m.id AS movimentoid, m.data, m.valor, m.descricao,
+                   k.categoria_id AS categoriaid, c.nome AS categoria, k.origem, k.confianca
+            FROM movimentos m
+            LEFT JOIN categorizacoes k ON k.movimento_id = m.id
+            LEFT JOIN categorias c ON c.id = k.categoria_id
+            WHERE m.empresa_id = @empresaId AND m.importacao_id = @importacaoId
+            ORDER BY m.data, m.id_externo
+            """;
+        await using var conexao = await fonte.OpenConnectionAsync();
+        var linhas = await conexao.QueryAsync<MovimentoCategorizado>(sql, new { empresaId, importacaoId });
+        return linhas.AsList();
+    }
+
     /// <summary>Movimentos e lançamentos que ficaram sem par.</summary>
     public async Task<IReadOnlyList<PendenciaLinha>> PendenciasAsync(Guid empresaId, Guid importacaoId)
     {

@@ -1,0 +1,118 @@
+@* Categorias e regras de uma empresa (RF09). *@
+@inherits PaginaComApi
+
+<section class="cartao" id="regras">
+    <h2>Categorias e regras</h2>
+    <p class="discreto">
+        Regra: se a descrição do extrato <strong>contém</strong> o texto, a linha recebe a categoria.
+        Vale nas próximas importações; nas antigas, use "Aplicar regras e sugestões" no painel.
+    </p>
+    <Mensagens Erro="@Erro" Aviso="@Aviso" />
+
+    @if (_regras.Count == 0)
+    {
+        <p class="vazio">Nenhuma regra cadastrada.</p>
+    }
+    else
+    {
+        <table class="tabela">
+            <thead><tr><th>Se a descrição contém</th><th>Categoria</th><th></th></tr></thead>
+            <tbody>
+                @foreach (var regra in _regras)
+                {
+                    <tr id="@($"regra-{regra.Id}")">
+                        <td>@regra.Texto</td>
+                        <td>@regra.Categoria</td>
+                        <td class="acoes">
+                            @if (Sessao.PodeEditar)
+                            {
+                                <button type="button" class="botao-link" disabled="@Ocupado" @onclick="() => Remover(regra)">Remover</button>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+
+    @if (Sessao.PodeEditar && _categorias.Count > 0)
+    {
+        <div class="linha-formulario">
+            <label>Contém <input @bind="_texto" id="regra-texto" maxlength="100" placeholder="TARIFA" /></label>
+            <label>
+                Categoria
+                <select @bind="_categoria" id="regra-categoria">
+                    @foreach (var categoria in _categorias)
+                    {
+                        <option value="@categoria.Id">@categoria.Nome</option>
+                    }
+                </select>
+            </label>
+            <button type="button" class="botao" id="criar-regra" disabled="@Ocupado" @onclick="CriarRegra">Criar regra</button>
+        </div>
+        <div class="linha-formulario">
+            <label>Nova categoria <input @bind="_nome" id="categoria-nome" maxlength="60" /></label>
+            <button type="button" class="botao" id="criar-categoria" disabled="@Ocupado" @onclick="CriarCategoria">Criar categoria</button>
+        </div>
+    }
+</section>
+
+@code {
+    [Parameter, EditorRequired] public Guid EmpresaId { get; set; }
+
+    private List<Regra> _regras = [];
+    private List<Categoria> _categorias = [];
+    private string _texto = string.Empty;
+    private string _nome = string.Empty;
+    private Guid _categoria;
+
+    protected override Task OnInitializedAsync() => Tentar(Ler);
+
+    private async Task Ler()
+    {
+        _categorias = [.. await Api.CategoriasAsync(EmpresaId)];
+        _regras = [.. await Api.RegrasAsync(EmpresaId)];
+        if (_categorias.Count > 0 && _categorias.All(c => c.Id != _categoria))
+        {
+            _categoria = _categorias[0].Id;
+        }
+    }
+
+    private async Task CriarRegra()
+    {
+        if (await Tentar(async () =>
+            {
+                await Api.CriarRegraAsync(EmpresaId, _texto, _categoria);
+                await Ler();
+            }))
+        {
+            _texto = string.Empty;
+            Aviso = "Regra criada.";
+        }
+    }
+
+    private async Task CriarCategoria()
+    {
+        if (await Tentar(async () =>
+            {
+                await Api.CriarCategoriaAsync(EmpresaId, _nome);
+                await Ler();
+            }))
+        {
+            _nome = string.Empty;
+            Aviso = "Categoria criada.";
+        }
+    }
+
+    private async Task Remover(Regra regra)
+    {
+        if (await Tentar(async () =>
+            {
+                await Api.RemoverRegraAsync(EmpresaId, regra.Id);
+                await Ler();
+            }))
+        {
+            Aviso = "Regra removida.";
+        }
+    }
+}

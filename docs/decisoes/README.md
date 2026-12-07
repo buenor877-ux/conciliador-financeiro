@@ -28,6 +28,7 @@ Um **ADR** (Architecture Decision Record) registra **uma decisão**: o contexto,
 | [0022](0022-tela-blazor-server.md) | Tela em Blazor Server, token só no servidor e testes de contrato |
 | [0023](0023-fila-rabbitmq.md) | Importações grandes pela fila (RabbitMQ) |
 | [0024](0024-tarefas-agendadas-hangfire.md) | Tarefas agendadas com Hangfire |
+| [0025](0025-categorias-regras-e-vizinho.md) | Categorias: regras primeiro, depois aprender com as correções |
 
 ## Como escrever um novo ADR
 Copie um existente, use o próximo número e preencha: **Contexto**, **Decisão**, **Alternativas consideradas**, **Consequências**. Uma decisão nunca é apagada: se mudar, cria-se um ADR novo que **substitui** o antigo.

@@ -91,6 +91,24 @@ internal static class GravadorEmLote
             cancelamento);
     }
 
+    /// <summary>As categorias de uma importação (uma por linha do extrato).</summary>
+    public static Task GravarCategorizacoesAsync(
+        ConciliadorDbContext banco, IReadOnlyList<Categorizacao> categorizacoes, CancellationToken cancelamento) =>
+        Copiar(
+            (NpgsqlConnection)banco.Database.GetDbConnection(),
+            "COPY categorizacoes (movimento_id, empresa_id, importacao_id, categoria_id, origem, confianca) FROM STDIN (FORMAT BINARY)",
+            categorizacoes,
+            async (escritor, c) =>
+            {
+                await escritor.WriteAsync(c.MovimentoId, NpgsqlDbType.Uuid, cancelamento);
+                await escritor.WriteAsync(c.EmpresaId, NpgsqlDbType.Uuid, cancelamento);
+                await escritor.WriteAsync(c.ImportacaoId, NpgsqlDbType.Uuid, cancelamento);
+                await escritor.WriteAsync(c.CategoriaId, NpgsqlDbType.Uuid, cancelamento);
+                await escritor.WriteAsync(c.Origem.ToString(), NpgsqlDbType.Varchar, cancelamento);
+                await Opcional(escritor, c.Confianca, NpgsqlDbType.Numeric, cancelamento);
+            },
+            cancelamento);
+
     private static async Task Copiar<T>(
         NpgsqlConnection conexao,
         string comando,
