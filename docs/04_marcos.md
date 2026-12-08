@@ -105,6 +105,6 @@ Cada marco é entregue em uma branch com pull request, passa no CI e no SonarClo
 **Pronto quando:** o assistente explica as divergências e os testes provam que nenhum dado pessoal saiu.
 
 ## Marco 11. Publicação
-- [ ] Demo online (página pronta em `demo/`; falta publicar no Streamlit)
+- [x] Demo online: https://conciliador-financeiro-bbn6epxbqumqfex9huhfaa.streamlit.app/
 - [x] README final com prints e GIF
 - [ ] Vídeo curto e post no LinkedIn (roteiro e rascunho em `docs/publicacao/`)

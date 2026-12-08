@@ -19,7 +19,7 @@
 |---|---|
 | Nenhum dado pessoal saiu | Um teste concilia os 3 exemplos, pede a explicação de **todos os alertas** a uma IA de mentira e confere que nenhum CPF ou nome chegou nela |
 | Sem chave, não quebra | Testado no sistema ligado: responde "O assistente não está configurado" |
-| **O assistente explica** | **Ainda não testado com o Gemini de verdade.** Falta a sua chave (item 4) |
+| O assistente explica | Testado em 08/12/2026 com o Gemini de verdade e dados fictícios: o nome saiu como `[NOME_1]` e voltou na resposta |
 
 ## 3. Limites conhecidos
 - O que o PrivaIA não reconhecer vai junto. Use só dados fictícios.
@@ -27,7 +27,7 @@
 - A explicação não é guardada: recarregou a página, é preciso pedir de novo.
 - A chave gratuita do Gemini tem limite de pedidos por minuto.
 
-## 4. O que falta você fazer: a chave
+## 4. Como colocar a chave (feito em 08/12/2026)
 Eu não digito chaves. Ela fica só no seu `.env`, que não vai para o GitHub.
 
 1. Abra o arquivo `C:\Users\User\Documents\privaia\.env` e copie a linha que começa com `GEMINI_API_KEY=`.

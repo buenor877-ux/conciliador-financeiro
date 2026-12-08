@@ -20,6 +20,7 @@ Usei IA (Claude Code) para escrever o código, trabalhando por etapas: eu confer
 
 Os dados são todos fictícios.
 
+Demonstração: https://conciliador-financeiro-bbn6epxbqumqfex9huhfaa.streamlit.app/
 Código: https://github.com/buenor877-ux/conciliador-financeiro
 
 ---
