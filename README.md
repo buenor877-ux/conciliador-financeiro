@@ -8,6 +8,8 @@ Sistema que confere o **extrato do banco** contra os **lançamentos do financeir
 
 > Projeto de portfólio com **dados fictícios**.
 
+**[Abra a demonstração no navegador](https://conciliador-financeiro-bbn6epxbqumqfex9huhfaa.streamlit.app/)** (só o motor de conciliação, sem login).
+
 ![Passeio pelas telas: empresa, conciliação, pendências, alertas e fechamento do mês](docs/imagens/passeio.gif)
 
 ## O que ele faz
@@ -65,7 +67,7 @@ Arquivos de exemplo para importar estão em `dados_exemplo/`.
 
 ## Demonstração só do motor
 
-Uma página Streamlit que roda o motor nos dados de exemplo, sem banco e sem login:
+Uma página Streamlit que roda o motor nos dados de exemplo, sem banco e sem login. Está [publicada aqui](https://conciliador-financeiro-bbn6epxbqumqfex9huhfaa.streamlit.app/). Para rodar no seu computador:
 
 ```powershell
 python -m pip install -r demo/requirements.txt
