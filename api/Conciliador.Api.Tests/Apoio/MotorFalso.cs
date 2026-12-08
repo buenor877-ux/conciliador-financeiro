@@ -20,6 +20,7 @@ public sealed class MotorFalso : IClienteMotor
         Categorizar = NenhumaSugestao;
         PedidosDeCategorias.Clear();
         Fechamentos.Clear();
+        PedidosDeExplicacao.Clear();
     }
 
     /// <summary>O que o motor falso responde em /categorizar.</summary>
@@ -37,6 +38,15 @@ public sealed class MotorFalso : IClienteMotor
         Fechamentos.Add(fechamento);
         _ = _comportamento(); // Falhar(...) vale também para a planilha
         return Task.FromResult(Planilha);
+    }
+
+    public List<PedidoDeExplicacao> PedidosDeExplicacao { get; } = [];
+
+    public Task<ExplicacaoDoMotor> ExplicarAsync(PedidoDeExplicacao pedido, CancellationToken cancelamento)
+    {
+        PedidosDeExplicacao.Add(pedido);
+        _ = _comportamento(); // Falhar(...) vale também para o assistente
+        return Task.FromResult(new ExplicacaoDoMotor("Confira a tarifa no banco.", "Situação: ...", false));
     }
 
     private static IReadOnlyList<SugestaoDoMotor> NenhumaSugestao(PedidoDeCategorias pedido) => [];

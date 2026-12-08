@@ -118,6 +118,9 @@ public sealed record Alerta(
     string Descricao,
     bool Resolvido);
 
+/// <summary>Resposta do assistente: o texto da IA e exatamente o que saiu para ela.</summary>
+public sealed record ExplicacaoDaIa(string Explicacao, string EnviadoParaIa, bool EtiquetaAlterada);
+
 public sealed record Categoria(Guid Id, string Nome);
 
 public sealed record Regra(Guid Id, string Texto, Guid CategoriaId, string Categoria);

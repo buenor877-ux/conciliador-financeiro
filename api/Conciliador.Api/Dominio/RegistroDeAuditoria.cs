@@ -32,6 +32,7 @@ public static class AcoesDeAuditoria
     public const string EmpresaCriada = "empresa.criada";
     public const string ContaCriada = "conta.criada";
     public const string ImportacaoCriada = "importacao.criada";
+    public const string AssistenteConsultado = "assistente.consultado";
     public const string ConciliacaoConfirmada = "conciliacao.confirmada";
     public const string ConciliacaoDesfeita = "conciliacao.desfeita";
     public const string ConciliacaoManual = "conciliacao.manual";

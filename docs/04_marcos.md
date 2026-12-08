@@ -99,8 +99,8 @@ Cada marco é entregue em uma branch com pull request, passa no CI e no SonarClo
 **Pronto quando:** os extratos de exemplo saem sem nenhum dado pessoal visível, com testes.
 
 ## Marco 10. Assistente com IA
-- [ ] Rota que explica uma divergência em português (Gemini)
-- [ ] Todo texto passa pelo PrivaIA antes da IA e é restaurado na resposta
+- [x] Rota que explica uma divergência em português (Gemini)
+- [x] Todo texto passa pelo PrivaIA antes da IA e é restaurado na resposta
 
 **Pronto quando:** o assistente explica as divergências e os testes provam que nenhum dado pessoal saiu.
 

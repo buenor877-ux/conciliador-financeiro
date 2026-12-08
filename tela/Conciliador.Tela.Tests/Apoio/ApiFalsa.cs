@@ -132,6 +132,13 @@ public sealed class ApiFalsa : IClienteDaApi
     public async Task<IReadOnlyList<Alerta>> AlertasAsync(Guid empresaId, Guid importacaoId, CancellationToken cancelamento = default) =>
         await Responder("alertas", Alertas.ToList());
 
+    public ExplicacaoDaIa Explicacao { get; set; } =
+        new("Provavelmente é a tarifa do pacote do banco.", "Descrição: \"TARIFA PACOTE\"", false);
+
+    public async Task<ExplicacaoDaIa> ExplicarAlertaAsync(
+        Guid empresaId, Guid importacaoId, Guid alertaId, CancellationToken cancelamento = default) =>
+        await Responder($"explicar {alertaId}", Explicacao);
+
     public Task ConfirmarAsync(Guid empresaId, Guid importacaoId, Guid parId, CancellationToken cancelamento = default) =>
         Responder($"confirmar {parId}", true, () =>
         {

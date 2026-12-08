@@ -201,6 +201,25 @@ else if (_importacao?.Estado == EstadoImportacao.Falhou)
                                 {
                                     <strong class="concluido">resolvido</strong>
                                 }
+                                else if (Sessao.PodeEditar && !_explicacoes.ContainsKey(alerta.Id))
+                                {
+                                    <button type="button" class="botao-link" disabled="@Ocupado" @onclick="() => Explicar(alerta)" id="@($"explicar-{alerta.Id}")">Explicar com IA</button>
+                                }
+                                @if (_explicacoes.TryGetValue(alerta.Id, out var explicacao))
+                                {
+                                    <div class="explicacao" id="@($"explicacao-{alerta.Id}")">
+                                        <p>@explicacao.Explicacao</p>
+                                        @if (explicacao.EtiquetaAlterada)
+                                        {
+                                            <p class="diferenca">A IA alterou uma etiqueta. Confira a resposta.</p>
+                                        }
+                                        <p class="discreto">Texto gerado por IA: confira antes de agir.</p>
+                                        <details>
+                                            <summary>O que foi enviado para a IA</summary>
+                                            <pre>@explicacao.EnviadoParaIa</pre>
+                                        </details>
+                                    </div>
+                                }
                             </li>
                         }
                     </ul>
@@ -235,6 +254,7 @@ else if (_importacao?.Estado == EstadoImportacao.Falhou)
     private List<Par>? _pares;
     private List<Pendencia>? _pendencias;
     private List<Alerta>? _alertas;
+    private readonly Dictionary<Guid, ExplicacaoDaIa> _explicacoes = [];
     private Guid? _movimentoEscolhido;
     private Guid? _lancamentoEscolhido;
 
@@ -371,6 +391,9 @@ else if (_importacao?.Estado == EstadoImportacao.Falhou)
             await Recarregar("Par conciliado à mão.");
         }
     }
+
+    private Task Explicar(Alerta alerta) => Tentar(async () =>
+        _explicacoes[alerta.Id] = await Api.ExplicarAlertaAsync(EmpresaId, ImportacaoId, alerta.Id));
 
     private async Task Recarregar(string aviso)
     {

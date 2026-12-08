@@ -7,6 +7,12 @@ from fastapi import FastAPI, File, HTTPException, Query, Response, UploadFile
 from pydantic import BaseModel, Field
 
 from motor import __version__
+from motor.assistente import (
+    AssistenteNaoConfigurado,
+    Divergencia,
+    FalhaNaIA,
+    explicar,
+)
 from motor.categorias import Exemplo, LinhaSemCategoria, sugerir
 from motor.conciliacao import Regras, conciliar_arquivos
 from motor.fechamento import Fechamento, gerar_planilha
@@ -16,7 +22,7 @@ TAMANHO_MAXIMO = 10 * 1024 * 1024  # 10 MB por arquivo
 app = FastAPI(
     title="Conciliador Financeiro — Motor",
     version=__version__,
-    description="Lê extratos e lançamentos, concilia, sugere categorias e monta a planilha.",
+    description="Lê extratos, concilia, sugere categorias, explica e monta a planilha.",
 )
 
 
@@ -89,6 +95,28 @@ def rota_fechamento_excel(fechamento: Fechamento) -> Response:
         content=gerar_planilha(fechamento),
         media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
     )
+
+
+@app.post(
+    "/explicar",
+    responses={
+        502: {"description": "A IA não respondeu"},
+        503: {"description": "Assistente sem a chave do Gemini"},
+    },
+)
+def rota_explicar(divergencia: Divergencia) -> dict[str, Any]:
+    """Explica uma divergência em português, sem mandar dados pessoais para a IA (RF17)."""
+    try:
+        return asdict(explicar(divergencia))
+    except AssistenteNaoConfigurado as erro:
+        raise HTTPException(
+            status_code=503,
+            detail="O assistente não está configurado: falta a GEMINI_API_KEY no .env.",
+        ) from erro
+    except FalhaNaIA as erro:
+        raise HTTPException(
+            status_code=502, detail="A IA não respondeu. Tente de novo em alguns minutos."
+        ) from erro
 
 
 async def _ler(arquivo: UploadFile) -> bytes:
