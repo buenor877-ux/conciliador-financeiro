@@ -92,9 +92,9 @@ Cada marco é entregue em uma branch com pull request, passa no CI e no SonarClo
 **Pronto quando:** o fechamento do mês sai em Excel e em PDF, e os painéis aparecem na tela.
 
 ## Marco 9. PrivaIA 2.0
-- [ ] Detectores novos: agência e conta, chave PIX aleatória
-- [ ] Nomes de pessoas: regra dos prefixos do extrato + spaCy
-- [ ] PrivaIA empacotado como biblioteca instalável
+- [x] Detectores novos: agência e conta, chave PIX aleatória
+- [x] Nomes de pessoas: regra dos prefixos do extrato + spaCy
+- [x] PrivaIA empacotado como biblioteca instalável
 
 **Pronto quando:** os extratos de exemplo saem sem nenhum dado pessoal visível, com testes.
 
